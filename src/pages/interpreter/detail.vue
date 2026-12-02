@@ -389,7 +389,7 @@ onMounted(() => {
 
           <view v-for="item in commentList" :key="item.id" class="comment-item">
             <view class="comment-header">
-              <text class="comment-author">{{ item.authorNickname || t('common.anonymous') }}</text>
+              <text class="comment-author">{{ item.userNickname || t('common.anonymous') }}</text>
               <view class="comment-rating">
                 <text class="comment-rating-star">★</text>
                 <text class="comment-rating-val">{{ item.rating }}</text>
