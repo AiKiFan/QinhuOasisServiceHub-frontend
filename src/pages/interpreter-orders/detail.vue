@@ -28,6 +28,13 @@ const reviewDialog = ref({
   submitting: false,
 })
 
+/** 取消订单弹窗状态 */
+const cancelDialog = ref({
+  visible: false,
+  reason: '',
+  submitting: false,
+})
+
 /** 订单状态映射 */
 const getOrderStatus = () => ({
   0: { label: t('orders.status.pending'), color: '#FFB22C' },
@@ -72,24 +79,41 @@ function goToInterpreter() {
 }
 
 /**
- * 取消订单
+ * 打开取消订单弹窗
  */
-function handleCancelOrder() {
+function openCancelDialog() {
   if (!detail.value?.id) return
-  uni.showModal({
-    title: t('orders.cancelConfirmTitle'),
-    content: t('orders.cancelConfirmContent'),
-    success: async (res) => {
-      if (!res.confirm) return
-      try {
-        await cancelInterpreterOrder(detail.value.id)
-        uni.showToast({ title: t('orders.cancelled'), icon: 'success' })
-        loadDetail()
-      } catch {
-        // 错误已在 request.js 中处理
-      }
-    },
-  })
+  cancelDialog.value = {
+    visible: true,
+    reason: '',
+    submitting: false,
+  }
+}
+
+/**
+ * 关闭取消订单弹窗
+ */
+function closeCancelDialog() {
+  if (cancelDialog.value.submitting) return
+  cancelDialog.value.visible = false
+}
+
+/**
+ * 确认取消订单
+ */
+async function handleCancelOrder() {
+  if (!detail.value?.id || cancelDialog.value.submitting) return
+  cancelDialog.value.submitting = true
+  try {
+    await cancelInterpreterOrder(detail.value.id, cancelDialog.value.reason.trim() || undefined)
+    uni.showToast({ title: t('orders.cancelled'), icon: 'success' })
+    cancelDialog.value.visible = false
+    loadDetail()
+  } catch {
+    // 错误已在 request.js 中处理
+  } finally {
+    cancelDialog.value.submitting = false
+  }
 }
 
 /**
@@ -202,6 +226,7 @@ onMounted(() => {
       title: t('common.tip'),
       content: t('orders.loginRequired'),
       confirmText: t('interpreter.goLogin'),
+      cancelText: t('common.cancel'),
       success(res) {
         if (res.confirm) {
           uni.navigateTo({ url: '/pages/login/index' })
@@ -358,7 +383,7 @@ onMounted(() => {
       <view class="action-section">
         <!-- 待接单状态：可取消 -->
         <view v-if="detail.status === 0" class="action-row">
-          <button class="action-btn action-btn--cancel" @tap="handleCancelOrder">
+          <button class="action-btn action-btn--cancel" @tap="openCancelDialog">
             {{ t('orders.cancelBtn') }}
           </button>
         </view>
@@ -368,6 +393,32 @@ onMounted(() => {
           <button class="action-btn action-btn--review" @tap="openReviewDialog">
             {{ t('orders.reviewBtn') }}
           </button>
+        </view>
+      </view>
+    </view>
+
+    <!-- 取消订单弹窗 -->
+    <view v-if="cancelDialog.visible" class="cancel-overlay" @tap.self="closeCancelDialog">
+      <view class="cancel-dialog">
+        <text class="cancel-dialog__title">{{ t('orders.cancelConfirmTitle') }}</text>
+        <text class="cancel-dialog__hint">{{ t('orders.cancelReasonHint') }}</text>
+        <textarea
+          class="cancel-dialog__input"
+          v-model="cancelDialog.reason"
+          :placeholder="t('orders.cancelReasonPlaceholder')"
+          :maxlength="200"
+        />
+        <view class="cancel-dialog__actions">
+          <view class="cancel-dialog__btn cancel-dialog__btn--cancel" @tap="closeCancelDialog">
+            <text>{{ t('common.cancel') }}</text>
+          </view>
+          <view
+            class="cancel-dialog__btn cancel-dialog__btn--confirm"
+            :class="{ 'cancel-dialog__btn--disabled': cancelDialog.submitting }"
+            @tap="handleCancelOrder"
+          >
+            <text>{{ cancelDialog.submitting ? t('common.submitting') : t('common.confirm') }}</text>
+          </view>
         </view>
       </view>
     </view>
@@ -680,6 +731,88 @@ onMounted(() => {
   &--review {
     background: linear-gradient(135deg, $color-primary 0%, #D4784E 100%);
     color: #ffffff;
+  }
+}
+
+/* ── 取消订单弹窗 ── */
+.cancel-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 999;
+  padding: 32rpx;
+}
+
+.cancel-dialog {
+  width: 100%;
+  max-width: 600rpx;
+  background-color: $color-bg-card;
+  border-radius: 24rpx;
+  padding: 40rpx 32rpx 0;
+  box-shadow: 0 8rpx 32rpx rgba(0, 0, 0, 0.15);
+
+  &__title {
+    display: block;
+    font-size: 32rpx;
+    font-weight: 600;
+    color: $color-text-primary;
+    text-align: center;
+    margin-bottom: 16rpx;
+  }
+
+  &__hint {
+    display: block;
+    font-size: 24rpx;
+    color: $color-text-hint;
+    text-align: center;
+    margin-bottom: 24rpx;
+  }
+
+  &__input {
+    width: 100%;
+    height: 180rpx;
+    padding: 16rpx;
+    background-color: $color-bg-page;
+    border-radius: 12rpx;
+    font-size: 26rpx;
+    color: $color-text-primary;
+    line-height: 1.5;
+    box-sizing: border-box;
+  }
+
+  &__actions {
+    display: flex;
+    margin: 32rpx -32rpx 0;
+    border-top: 2rpx solid $color-divider;
+  }
+
+  &__btn {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 96rpx;
+    font-size: 30rpx;
+
+    &--cancel {
+      color: $color-text-secondary;
+      border-right: 2rpx solid $color-divider;
+    }
+
+    &--confirm {
+      color: #E05252;
+      font-weight: 600;
+    }
+
+    &--disabled {
+      opacity: 0.6;
+    }
   }
 }
 
