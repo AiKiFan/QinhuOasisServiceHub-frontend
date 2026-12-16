@@ -14,10 +14,11 @@ import { getToken } from '@/utils/auth'
  * @param {string} data.content - 内容
  * @param {string} [data.contact] - 联系方式（选填）
  * @param {string[]} [data.images] - 图片 URL 列表（选填）
+ * @param {string} [idempotencyKey] - 幂等键，同一次提交重试须传同一个值
  * @returns {Promise<Object>}
  */
-export function submitFeedback(data) {
-  return post('/feedback', data)
+export function submitFeedback(data, idempotencyKey) {
+  return post('/feedback', data, { idempotencyKey })
 }
 
 /**

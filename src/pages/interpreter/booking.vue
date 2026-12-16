@@ -6,10 +6,19 @@
 import { ref, computed, onMounted } from 'vue'
 import { createInterpreterOrder } from '@/api/interpreter-order'
 import { isLoggedIn, getUser } from '@/utils/auth'
+import { generateIdempotencyKey } from '@/utils/request'
 import { t } from '@/utils/i18n'
 
 /** 当前用户 */
 const currentUser = ref(getUser())
+
+/**
+ * 本次下单的幂等键
+ *
+ * 进入页面时生成一次，同一笔订单的重试沿用同一个键，服务端据此识别连点与网络重试。
+ * 下单成功后重置，避免用户返回本页再下一单时被误判为重复。
+ */
+const idempotencyKey = ref(generateIdempotencyKey())
 
 /** 服务类型选项 */
 const SERVICE_TYPES = computed(() => [
@@ -114,6 +123,10 @@ function onEndTimeChange(e) {
  * 提交预约订单
  */
 async function handleSubmit() {
+  // 提交入口守卫：按钮虽有 disabled，但快速双击时两次调用可能在
+  // submitting 置位前都通过校验，导致重复请求发出
+  if (submitting.value) return
+
   if (!isLoggedIn()) {
     uni.showModal({
       title: t('common.tip'),
@@ -155,7 +168,9 @@ async function handleSubmit() {
       endTime: new Date(endDateTime.value).toISOString(),
       remark: form.value.remark,
       phone: form.value.phone.trim() || undefined,
-    })
+    }, idempotencyKey.value)
+    // 下单成功：换一个幂等键，避免下次下单沿用旧键被服务端判为重复
+    idempotencyKey.value = generateIdempotencyKey()
     uni.showToast({ title: t('interpreter.booking.bookingSuccess'), icon: 'success' })
     setTimeout(() => {
       uni.reLaunch({ url: '/pages/profile/index' })

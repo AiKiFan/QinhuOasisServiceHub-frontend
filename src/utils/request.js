@@ -19,6 +19,24 @@ const BASE_URL = 'http://localhost:8080/api'
 const HTTP_SUCCESS_CODE = 200
 
 /**
+ * 生成幂等键
+ *
+ * 进入页面或开始一次提交时生成一次，重试沿用同一个键，服务端据此识别重复提交。
+ * 优先用 crypto.randomUUID（H5 现代浏览器），退化为「时间戳+随机数」组合，
+ * 保证小程序端也可用。
+ *
+ * @returns {string} 幂等键
+ */
+export function generateIdempotencyKey() {
+  // #ifdef H5
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID()
+  }
+  // #endif
+  return `${Date.now()}-${Math.random().toString(36).slice(2, 12)}`
+}
+
+/**
  * 发起统一请求
  * @param {string} url - 接口路径（相对于 BASE_URL）
  * @param {'GET'|'POST'|'PUT'|'DELETE'} method - HTTP 方法
@@ -27,10 +45,11 @@ const HTTP_SUCCESS_CODE = 200
  * @param {object} [options={}] - 额外选项
  * @param {boolean} [options.silent=false] - 是否静默失败（不显示错误提示）
  * @param {number} [options.timeout=30000] - 请求超时时间（毫秒）
+ * @param {string} [options.idempotencyKey] - 幂等键，同一键的重复提交会被服务端拒绝
  * @returns {Promise<any>} 解析后的 data 字段
  */
 function request(url, method = 'GET', data = {}, header = {}, options = {}) {
-  const { silent = false, timeout = 30000 } = options
+  const { silent = false, timeout = 30000, idempotencyKey } = options
 
   return new Promise((resolve, reject) => {
     uni.request({
@@ -42,6 +61,7 @@ function request(url, method = 'GET', data = {}, header = {}, options = {}) {
         'Content-Type': 'application/json',
         'Accept-Language': getLanguage(),
         ...(getToken() ? { Authorization: `Bearer ${getToken()}` } : {}),
+        ...(idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {}),
         ...header,
       },
       success(res) {
