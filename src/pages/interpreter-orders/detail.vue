@@ -3,10 +3,10 @@
   @author AiKiFan
 -->
 <script setup>
-import { ref, onMounted } from 'vue'
-import { getInterpreterOrderDetail, cancelInterpreterOrder } from '@/api/interpreter-order'
+import { ref, computed, onMounted } from 'vue'
+import { getInterpreterOrderDetail, cancelInterpreterOrder, confirmInterpreterPayment } from '@/api/interpreter-order'
 import { postComment, COMMENT_TARGET_TYPE } from '@/api/comment'
-import { isLoggedIn } from '@/utils/auth'
+import { isLoggedIn, getUser } from '@/utils/auth'
 import { t } from '@/utils/i18n'
 import SafeImage from '@/components/SafeImage/index.vue'
 
@@ -76,6 +76,73 @@ async function loadDetail() {
 function goToInterpreter() {
   if (!detail.value?.profileId) return
   uni.navigateTo({ url: `/pages/interpreter/detail?id=${detail.value.profileId}` })
+}
+
+/** 当前登录用户是否为该订单的译员 */
+const isOrderInterpreter = computed(() => {
+  const me = getUser()
+  return Boolean(me?.userId && detail.value?.interpreterId
+    && String(me.userId) === String(detail.value.interpreterId))
+})
+
+/** 译员是否还能确认收款：自己接的单 + 已成交 + 尚未确认过 */
+const canConfirmPayment = computed(() =>
+  isOrderInterpreter.value
+  && [1, 2, 3].includes(detail.value?.status)
+  && !(Number(detail.value?.paidAmount) > 0)
+)
+
+/** 确认收款弹窗 */
+const paymentDialog = ref({ visible: false, submitting: false })
+
+/**
+ * 打开确认收款弹窗
+ */
+function openPaymentDialog() {
+  if (!canConfirmPayment.value) return
+  paymentDialog.value = { visible: true, submitting: false }
+}
+
+/**
+ * 关闭确认收款弹窗
+ */
+function closePaymentDialog() {
+  if (paymentDialog.value.submitting) return
+  paymentDialog.value.visible = false
+}
+
+/**
+ * 译员确认已收到线下转账
+ */
+async function handleConfirmPayment() {
+  if (!detail.value?.id || paymentDialog.value.submitting) return
+  paymentDialog.value.submitting = true
+  try {
+    await confirmInterpreterPayment(detail.value.id)
+    uni.showToast({ title: t('orders.paymentConfirmedSuccess'), icon: 'success' })
+    paymentDialog.value.visible = false
+    loadDetail()
+  } catch {
+    // 错误已在 request.js 中处理
+  } finally {
+    paymentDialog.value.submitting = false
+  }
+}
+
+/**
+ * 拨打电话（H5 与小程序通用）
+ */
+function callPhone(phone) {
+  if (!phone) return
+  uni.makePhoneCall({ phoneNumber: phone })
+}
+
+/**
+ * 复制微信号
+ */
+function copyWechat(wechat) {
+  if (!wechat) return
+  uni.setClipboardData({ data: wechat })
 }
 
 /**
@@ -334,6 +401,30 @@ onMounted(() => {
         </view>
       </view>
 
+      <!-- 译员联系方式（仅在译员接单后由后端下发，待接单时为 null） -->
+      <view v-if="detail.interpreterContactPhone || detail.interpreterContactWechat" class="card-section">
+        <text class="section-title">{{ t('orders.interpreterContact') }}</text>
+        <view class="contact-card">
+          <text class="contact-card__hint">{{ t('orders.interpreterContactHint') }}</text>
+          <view
+            v-if="detail.interpreterContactPhone"
+            class="contact-row"
+            @tap="callPhone(detail.interpreterContactPhone)"
+          >
+            <text class="contact-row__label">{{ t('orders.contactPhone') }}</text>
+            <text class="contact-row__value contact-row__value--action">{{ detail.interpreterContactPhone }}</text>
+          </view>
+          <view
+            v-if="detail.interpreterContactWechat"
+            class="contact-row contact-row--last"
+            @tap="copyWechat(detail.interpreterContactWechat)"
+          >
+            <text class="contact-row__label">{{ t('orders.contactWechat') }}</text>
+            <text class="contact-row__value contact-row__value--action">{{ detail.interpreterContactWechat }}</text>
+          </view>
+        </view>
+      </view>
+
       <!-- 备注信息 -->
       <view v-if="detail.remark || detail.orderPhone" class="card-section">
         <text class="section-title">{{ t('orders.remarkLabel') }}</text>
@@ -393,6 +484,44 @@ onMounted(() => {
           <button class="action-btn action-btn--review" @tap="openReviewDialog">
             {{ t('orders.reviewBtn') }}
           </button>
+        </view>
+
+        <!-- 译员侧：确认已收到线下转账 -->
+        <view v-if="canConfirmPayment" class="action-row">
+          <button class="action-btn action-btn--payment" @tap="openPaymentDialog">
+            {{ t('orders.confirmPayment') }}
+          </button>
+        </view>
+
+        <!-- 已确认收款：只读提示 -->
+        <view v-if="isOrderInterpreter && Number(detail.paidAmount) > 0" class="payment-badge">
+          <text class="payment-badge__text">
+            {{ t('orders.paymentConfirmed') }} · ¥{{ detail.paidAmount?.toFixed(2) }}
+          </text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 确认收款弹窗 -->
+    <view v-if="paymentDialog.visible" class="cancel-overlay" @tap.self="closePaymentDialog">
+      <view class="cancel-dialog">
+        <text class="cancel-dialog__title">{{ t('orders.confirmPayment') }}</text>
+        <text class="cancel-dialog__hint">{{ t('orders.confirmPaymentTip') }}</text>
+        <view class="payment-amount">
+          <text class="payment-amount__label">{{ t('orders.paidAmount') }}</text>
+          <text class="payment-amount__value">¥{{ detail.totalAmount?.toFixed(2) || '0.00' }}</text>
+        </view>
+        <view class="cancel-dialog__actions">
+          <view class="cancel-dialog__btn cancel-dialog__btn--cancel" @tap="closePaymentDialog">
+            <text>{{ t('common.cancel') }}</text>
+          </view>
+          <view
+            class="cancel-dialog__btn cancel-dialog__btn--confirm"
+            :class="{ 'cancel-dialog__btn--disabled': paymentDialog.submitting }"
+            @tap="handleConfirmPayment"
+          >
+            <text>{{ paymentDialog.submitting ? t('common.submitting') : t('common.confirm') }}</text>
+          </view>
         </view>
       </view>
     </view>
@@ -731,6 +860,88 @@ onMounted(() => {
   &--review {
     background: linear-gradient(135deg, $color-primary 0%, #D4784E 100%);
     color: #ffffff;
+  }
+}
+
+/* ── 译员联系方式卡片 ── */
+.contact-card {
+  background-color: $color-bg-card;
+  border-radius: 20rpx;
+  padding: 24rpx 32rpx;
+  box-shadow: 0 2rpx 16rpx rgba(232, 149, 109, 0.08);
+
+  &__hint {
+    display: block;
+    font-size: 22rpx;
+    color: $color-text-hint;
+    line-height: 1.5;
+    margin-bottom: 16rpx;
+  }
+}
+
+.contact-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  height: 80rpx;
+  border-bottom: 2rpx solid $color-divider;
+
+  &--last {
+    border-bottom: none;
+  }
+
+  &__label {
+    font-size: 28rpx;
+    color: $color-text-secondary;
+  }
+
+  &__value {
+    font-size: 28rpx;
+    color: $color-text-primary;
+
+    /* 可点击操作（拨号 / 复制），用主题色提示可交互 */
+    &--action {
+      color: $color-primary;
+      font-weight: 600;
+    }
+  }
+}
+
+/* ── 确认收款 ── */
+.action-btn--payment {
+  background: linear-gradient(135deg, $color-primary 0%, #D4784E 100%);
+  color: #ffffff;
+}
+
+.payment-badge {
+  margin-top: 16rpx;
+  text-align: center;
+
+  &__text {
+    font-size: 26rpx;
+    color: #4CAF50;
+    font-weight: 600;
+  }
+}
+
+.payment-amount {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 24rpx 32rpx;
+  background-color: $color-bg-page;
+  border-radius: 12rpx;
+  margin: 0 32rpx;
+
+  &__label {
+    font-size: 28rpx;
+    color: $color-text-secondary;
+  }
+
+  &__value {
+    font-size: 36rpx;
+    color: $color-primary;
+    font-weight: 700;
   }
 }
 

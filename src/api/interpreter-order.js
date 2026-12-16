@@ -96,3 +96,14 @@ export function rejectInterpreterOrder(id, reason) {
 export function completeInterpreterOrder(id) {
   return post(`/interpreter-orders/${id}/complete`)
 }
+
+/**
+ * 译员确认已收到线下转账
+ * 接口：POST /api/interpreter-orders/{id}/confirm-payment
+ * 项目未接入微信支付，双方线下转账后由译员确认收款
+ * @param {number|string} id - 订单 ID
+ * @returns {Promise<null>}
+ */
+export function confirmInterpreterPayment(id) {
+  return post(`/interpreter-orders/${id}/confirm-payment`)
+}
