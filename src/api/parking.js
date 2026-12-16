@@ -38,3 +38,13 @@ export function bookSpot(spotId, data, options) {
 export function settleSpot(spotId) {
  return post(`/parking/spots/${spotId}/settle`, {})
 }
+
+/**
+ * 查询车位占用者详情（仅管理员）
+ * 返回占用者昵称/用户名/手机号/邮箱、完整车牌、已停时长与关联订单
+ * @param {number} spotId - 车位ID
+ * @param {Object} [options] - 请求选项（如 silent: true）
+ */
+export function getSpotOccupant(spotId, options) {
+ return get(`/parking/admin/spots/${spotId}/occupant`, {}, options)
+}

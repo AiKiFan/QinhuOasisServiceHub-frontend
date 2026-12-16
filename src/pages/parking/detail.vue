@@ -107,6 +107,82 @@
       </view>
     </view>
 
+    <!-- 占用者详情弹窗（仅管理员，点击他人已占用车位） -->
+    <view v-if="showOccupantDialog" class="interpreter-overlay" @tap.self="showOccupantDialog = false">
+      <view class="interpreter-dialog" @tap.stop>
+        <text class="interpreter-dialog__title">{{ t('parking.occupantTitle') }} - {{ occupant.spotCode || selectedSpot.spotCode }}</text>
+
+        <view v-if="occupantLoading" class="loading">
+          <text>{{ t('common.loading') }}</text>
+        </view>
+
+        <template v-else>
+          <!-- 车主信息 -->
+          <text class="occupant-section">{{ t('parking.occupantOwner') }}</text>
+          <view class="interpreter-rows">
+            <view class="interpreter-row">
+              <text class="interpreter-row__label">{{ t('parking.occupantNickname') }}</text>
+              <text class="interpreter-row__value">{{ orDash(occupant.nickname) }}</text>
+            </view>
+            <view class="interpreter-row">
+              <text class="interpreter-row__label">{{ t('parking.occupantUsername') }}</text>
+              <text class="interpreter-row__value">{{ orDash(occupant.username) }}</text>
+            </view>
+            <view class="interpreter-row">
+              <text class="interpreter-row__label">{{ t('parking.occupantPhone') }}</text>
+              <text class="interpreter-row__value">{{ orDash(occupant.phone) }}</text>
+            </view>
+            <view class="interpreter-row">
+              <text class="interpreter-row__label">{{ t('parking.occupantEmail') }}</text>
+              <text class="interpreter-row__value">{{ orDash(occupant.email) }}</text>
+            </view>
+          </view>
+
+          <!-- 停车信息 -->
+          <text class="occupant-section">{{ t('parking.occupantParking') }}</text>
+          <view class="interpreter-rows">
+            <view class="interpreter-row">
+              <text class="interpreter-row__label">{{ t('parking.plateNumber') }}</text>
+              <text class="interpreter-row__value">{{ orDash(occupant.vehicleNo) }}</text>
+            </view>
+            <view class="interpreter-row">
+              <text class="interpreter-row__label">{{ t('parking.entryTime') }}</text>
+              <text class="interpreter-row__value">{{ formatTime(occupant.startTime) }}</text>
+            </view>
+            <view class="interpreter-row">
+              <text class="interpreter-row__label">{{ t('parking.duration') }}</text>
+              <text class="interpreter-row__value">
+                {{ occupant.parkedHours != null ? occupant.parkedHours + ' ' + t('parking.hourUnit') : '--' }}
+              </text>
+            </view>
+            <view class="interpreter-row interpreter-row--highlight">
+              <text class="interpreter-row__label">{{ t('parking.estimatedFee') }}</text>
+              <text class="interpreter-row__value interpreter-row__value--price">
+                {{ occupant.estimatedFee != null ? '¥' + occupant.estimatedFee : '--' }}
+              </text>
+            </view>
+          </view>
+
+          <!-- 关联订单 -->
+          <text class="occupant-section">{{ t('parking.occupantOrder') }}</text>
+          <view class="interpreter-rows">
+            <view class="interpreter-row">
+              <text class="interpreter-row__label">{{ t('parking.orderNo') }}</text>
+              <text class="interpreter-row__value">{{ orDash(occupant.orderNo) }}</text>
+            </view>
+            <view class="interpreter-row">
+              <text class="interpreter-row__label">{{ t('parking.orderStatus') }}</text>
+              <text class="interpreter-row__value">{{ orderStatusText(occupant.orderStatus) }}</text>
+            </view>
+          </view>
+        </template>
+
+        <view class="interpreter-actions">
+          <view class="interpreter-btn interpreter-btn--primary interpreter-btn--full" @tap="showOccupantDialog = false">{{ t('parking.gotIt') }}</view>
+        </view>
+      </view>
+    </view>
+
     <!-- 被占用提示弹窗 -->
     <view v-if="showOccupiedHint" class="interpreter-overlay" @tap.self="showOccupiedHint = false">
       <view class="interpreter-dialog interpreter-dialog--center" @tap.stop>
@@ -152,9 +228,9 @@
 </template>
 
 <script>
-import { getParkingZones, getZoneSpots, bookSpot, settleSpot } from '@/api/parking'
+import { getParkingZones, getZoneSpots, bookSpot, settleSpot, getSpotOccupant } from '@/api/parking'
 import { t } from '@/utils/i18n'
-import { getUser, isLoggedIn } from '@/utils/auth'
+import { getUser, isLoggedIn, isAdmin } from '@/utils/auth'
 import TabBar from '@/components/TabBar/index.vue'
 import LicensePlateInput from '@/components/LicensePlateInput/index.vue'
 
@@ -170,6 +246,9 @@ export default {
       showSuccessDialog: false,
       successDialogType: 'entry', // 'entry'=入场成功 'exit'=离场成功
       showOccupiedHint: false,
+      showOccupantDialog: false,
+      occupantLoading: false,
+      occupant: {},
       showFailDialog: false,
       failDialogMsg: '',
       showSettleDialog: false,
@@ -264,9 +343,60 @@ export default {
       if (this.isMySpot(spot)) {
         this.prepareSettleDetail(spot)
         this.showSettleDialog = true
-      } else {
-        this.showOccupiedHint = true
+        return
       }
+      // 他人占用的车位：管理员可查看占用者详情，普通用户仅提示已占用
+      if (isAdmin()) {
+        this.openOccupantDialog(spot)
+        return
+      }
+      this.showOccupiedHint = true
+    },
+    /**
+     * 打开占用者详情弹窗（仅管理员）
+     * 接口失败时降级回「车位已被占用」提示，避免白屏
+     */
+    async openOccupantDialog(spot) {
+      this.selectedSpot = spot
+      this.occupant = { spotCode: spot.spotCode, vehicleNo: spot.vehicleNo }
+      this.occupantLoading = true
+      this.showOccupantDialog = true
+      try {
+        const res = await getSpotOccupant(spot.id, { silent: true })
+        this.occupant = res || {}
+      } catch (e) {
+        this.showOccupantDialog = false
+        uni.showToast({ title: t('parking.occupantLoadFailed'), icon: 'none' })
+        this.showOccupiedHint = true
+      } finally {
+        this.occupantLoading = false
+      }
+    },
+    /** 订单状态码 → 文案 */
+    orderStatusText(status) {
+      const map = {
+        0: t('parking.orderStatus.pending'),
+        1: t('parking.orderStatus.accepted'),
+        2: t('parking.orderStatus.inProgress'),
+        3: t('parking.orderStatus.completed'),
+        4: t('parking.orderStatus.cancelled')
+      }
+      return map[status] != null ? map[status] : '--'
+    },
+    /** 后端 LocalDateTime（yyyy-MM-dd HH:mm:ss）→ MM-dd HH:mm */
+    formatTime(value) {
+      if (!value) return '--'
+      const d = new Date(String(value).replace(' ', 'T'))
+      if (isNaN(d.getTime())) return String(value)
+      const mm = String(d.getMonth() + 1).padStart(2, '0')
+      const dd = String(d.getDate()).padStart(2, '0')
+      const hh = String(d.getHours()).padStart(2, '0')
+      const mi = String(d.getMinutes()).padStart(2, '0')
+      return `${mm}-${dd} ${hh}:${mi}`
+    },
+    /** 空值统一占位，避免弹窗里出现 undefined */
+    orDash(value) {
+      return value === null || value === undefined || value === '' ? '--' : value
     },
     goLogin() {
       this.showLoginHint = false
@@ -546,6 +676,17 @@ export default {
   &--full {
     margin-top: 8rpx;
   }
+}
+
+/* ── 占用者详情分组标题 ── */
+.occupant-section {
+  display: block;
+  font-size: 26rpx;
+  font-weight: 700;
+  color: $color-primary;
+  margin: 8rpx 0 12rpx;
+  padding-left: 12rpx;
+  border-left: 6rpx solid $color-primary;
 }
 
 /* ── 结算详情行 ── */
