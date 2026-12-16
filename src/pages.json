@@ -29,15 +29,6 @@
       }
     },
     {
-      "path": "pages/favorites/folders",
-      "style": {
-        "navigationBarTitleText": "收藏夹管理",
-        "navigationBarBackgroundColor": "#E8956D",
-        "navigationBarTextStyle": "white",
-        "backgroundColor": "#FFF8F0"
-      }
-    },
-    {
       "path": "pages/rank/index",
       "style": {
         "navigationBarTitleText": "人气餐厅榜",

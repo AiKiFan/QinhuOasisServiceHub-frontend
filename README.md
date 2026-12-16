@@ -43,8 +43,8 @@ H5:      http://{当前访问主机}:8080/api
 | 译员订单 | 我的订单、收到的订单、订单详情、接单、拒单、取消、完成 |
 | 智慧停车 | 停车区列表、车位选择、车牌输入、预约、离场结算 |
 | 投诉建议 | 提交图文反馈、我的反馈、详情跟进、关闭/确认解决、后台处理 |
-| 官方攻略/游客攻略 | 攻略列表、详情、发布、编辑、图片增删改、封面设置、点赞、评论、收藏、公开/私密、我的攻略、后台审核 |
-| 收藏中心 | 按类型查看收藏内容，支持攻略等内容收藏状态展示 |
+| 官方攻略/游客攻略 | 攻略列表、详情、发布、编辑、图片增删改、封面设置、点赞、评论与楼层回复、收藏、公开/私密、我的攻略、后台审核 |
+| 收藏中心 | 按类型查看收藏景点、餐厅、译员、攻略；命名收藏夹分组已确认不做，相关页面与接口封装已移除 |
 | 个人中心 | 用户资料、角色入口、我的订单、我的反馈、我的攻略、管理入口 |
 | 国际化 | 中英文切换，接口自动携带 `Accept-Language` |
 
@@ -73,12 +73,13 @@ QinhuOasisServiceHub-frontend
 │   ├── api                    # 后端接口封装
 │   ├── components             # 通用组件
 │   │   ├── TabBar             # 自定义底部导航，使用本地 SVG 图标
-│   │   ├── SafeImage          # 图片兼容、兜底、预览
+│   │   ├── SafeImage          # 图片兼容、兜底、预览、IndexedDB 缓存
 │   │   ├── WeatherCard        # 天气卡片
 │   │   ├── HomeSwiper         # 首页轮播
 │   │   ├── Skeleton           # 骨架屏
 │   │   ├── PullRefresh        # 下拉刷新
-│   │   └── LicensePlateInput  # 车牌输入
+│   │   ├── LicensePlateInput  # 车牌输入
+│   │   ├── ErrorPage         # 错误提示页（已定义，暂未被页面引用）
 │   ├── pages                  # 业务页面
 │   │   ├── admin              # 后台管理页面
 │   │   ├── feedback           # 投诉建议页面
@@ -91,7 +92,12 @@ QinhuOasisServiceHub-frontend
 │   │   └── scenic             # 景点页面
 │   ├── static                 # 静态资源与本地图标
 │   ├── styles                 # 全局样式与变量
-│   ├── utils                  # 请求、认证、国际化、缓存、图片工具
+│   ├── utils                  # 请求、认证、国际化、图片缓存等工具
+│   │   ├── request.js         # 统一请求封装（在用）
+│   │   ├── auth.js            # Token、用户信息、角色（在用）
+│   │   ├── i18n.js            # 语言切换（在用）
+│   │   ├── image.js / image-cache.js  # 图片地址处理与本地缓存（在用）
+│   │   └── analytics.js / share.js / favorites.js / cache.js  # 早期遗留工具，当前没有被任何页面引用
 │   ├── App.vue
 │   ├── main.js
 │   └── pages.json             # 页面路由配置
@@ -110,7 +116,6 @@ QinhuOasisServiceHub-frontend
 | `pages/index/index` | 首页 |
 | `pages/search/index` | 搜索页 |
 | `pages/favorites/index` | 收藏页 |
-| `pages/favorites/folders` | 收藏分类页 |
 | `pages/rank/index` | 排行榜 |
 | `pages/profile/index` | 个人中心 |
 | `pages/profile/edit` | 资料编辑 |
@@ -209,6 +214,8 @@ QinhuOasisServiceHub-frontend
 - 作者可设置公开/私密、编辑或删除自己的攻略。
 - 编辑已发布攻略后，会根据后端审核开关重新进入审核或直接发布。
 - 管理员审核页支持审核开关、类型/状态筛选、发布、下架和删除。
+- 评论支持楼层回复：回复挂在父评论下展示；用户删除自己的根评论时，自己的回复一并删除。
+- 评论者未设置昵称时统一显示为匿名，相关提示文案已补齐英文。
 
 ### 6.7 智慧停车模块
 
@@ -231,7 +238,7 @@ QinhuOasisServiceHub-frontend
 | `src/api/feedback.js` | 投诉建议提交、查询、处理 |
 | `src/api/guide.js` | 攻略列表、详情、发布、编辑、审核、点赞 |
 | `src/api/comment.js` | 评论列表与发布 |
-| `src/api/favorites.js` | 收藏新增、取消、检查、列表 |
+| `src/api/favorites.js` | 收藏新增、取消、检查、列表（后端接口） |
 | `src/api/admin.js` | 管理端通用接口封装 |
 | `src/api/search.js` | 搜索相关接口封装 |
 
@@ -295,3 +302,10 @@ npm run build:h5
 - 新增固定文案时同步补充中英文翻译，避免语言切换后仍出现单侧语言。
 - 新增图片展示优先使用 `SafeImage`，避免直接依赖固定 MinIO 主机名。
 - 调试能力与正式功能应保持边界清晰，例如 H5 `S` 键切换语言属于临时调试能力。
+
+---
+
+## 11. 已知未完成项
+
+- **遗留工具文件**：`utils/analytics.js`、`utils/share.js`、`utils/favorites.js`、`utils/cache.js` 没有被任何页面引用，其中 `share.js` 引用了不存在的 `@/utils/common`，`favorites.js` 是早期的本地存储收藏方案（现已被后端收藏接口取代）；`components/ErrorPage` 也暂未接入。建议清理或删除。
+- ~~**停车并发**~~：已修复。后端在分布式锁之外补了数据库条件更新兜底（预约 `WHERE status = 0`、结算 `WHERE status IN (1,2)`），并配套并发测试，详见后端 README 第 5.5 节。
