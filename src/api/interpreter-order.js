@@ -14,10 +14,11 @@ import { get, post } from '@/utils/request'
  * @param {string} data.startTime - 开始时间（ISO 格式）
  * @param {string} data.endTime - 结束时间（ISO 格式）
  * @param {string} [data.remark] - 备注
+ * @param {string} [idempotencyKey] - 幂等键，同一次提交重试须传同一个值
  * @returns {Promise<Object>}
  */
-export function createInterpreterOrder(data) {
-  return post('/interpreter-orders', data)
+export function createInterpreterOrder(data, idempotencyKey) {
+  return post('/interpreter-orders', data, { idempotencyKey })
 }
 
 /**
@@ -94,4 +95,15 @@ export function rejectInterpreterOrder(id, reason) {
  */
 export function completeInterpreterOrder(id) {
   return post(`/interpreter-orders/${id}/complete`)
+}
+
+/**
+ * 译员确认已收到线下转账
+ * 接口：POST /api/interpreter-orders/{id}/confirm-payment
+ * 项目未接入微信支付，双方线下转账后由译员确认收款
+ * @param {number|string} id - 订单 ID
+ * @returns {Promise<null>}
+ */
+export function confirmInterpreterPayment(id) {
+  return post(`/interpreter-orders/${id}/confirm-payment`)
 }

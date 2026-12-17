@@ -2,7 +2,7 @@
  * 投诉建议相关接口
  * @author AiKiFan
  */
-import { post, get, put } from '@/utils/request'
+import { post, get, put, getApiBaseUrl } from '@/utils/request'
 import { getToken } from '@/utils/auth'
 
 /**
@@ -14,10 +14,11 @@ import { getToken } from '@/utils/auth'
  * @param {string} data.content - 内容
  * @param {string} [data.contact] - 联系方式（选填）
  * @param {string[]} [data.images] - 图片 URL 列表（选填）
+ * @param {string} [idempotencyKey] - 幂等键，同一次提交重试须传同一个值
  * @returns {Promise<Object>}
  */
-export function submitFeedback(data) {
-  return post('/feedback', data)
+export function submitFeedback(data, idempotencyKey) {
+  return post('/feedback', data, { idempotencyKey })
 }
 
 /**
@@ -27,12 +28,7 @@ export function submitFeedback(data) {
  * @returns {Promise<{url:string, originalName:string, size:number}>}
  */
 export function uploadFeedbackImage(filePath) {
-  // #ifdef H5
-  const uploadUrl = `${location.protocol}//${location.hostname}:8080/api/files/upload`
-  // #endif
-  // #ifndef H5
-  const uploadUrl = 'http://localhost:8080/api/files/upload'
-  // #endif
+  const uploadUrl = `${getApiBaseUrl()}/files/upload`
   return new Promise((resolve, reject) => {
     uni.uploadFile({
       url: uploadUrl,

@@ -18,6 +18,8 @@ const username = ref('')
 const nickname = ref('')
 const password = ref('')
 const confirmPwd = ref('')
+const phone = ref('')
+const email = ref('')
 /** 提交中状态 */
 const submitting = ref(false)
 /** 错误弹窗状态 */
@@ -32,12 +34,27 @@ function showErrorDialog(msg) {
 
 /** 校验常量 */
 const USERNAME_MIN_LEN = 3
-const PASSWORD_MIN_LEN = 6
+const PASSWORD_MIN_LEN = 8
+/** 密码须同时含字母与数字，与后端 RegisterReq 的校验保持一致 */
+const PASSWORD_RE = /^(?=.*[A-Za-z])(?=.*\d).+$/
+/** 手机号：中国大陆号段 */
+const PHONE_RE = /^1[3-9]\d{9}$/
+/** 邮箱：宽松但足够的格式校验，最终以后端为准 */
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+/**
+ * 跳转登录页（已有账号 / 注册成功后）
+ */
+function goLogin() {
+  uni.redirectTo({ url: '/pages/login/index' })
+}
 
 /**
  * 提交注册
  */
 async function handleRegister() {
+  if (submitting.value) return
+
   if (username.value.trim().length < USERNAME_MIN_LEN) {
     showErrorDialog(t('auth.usernameTooShort', { n: USERNAME_MIN_LEN }))
     return
@@ -46,13 +63,33 @@ async function handleRegister() {
     showErrorDialog(t('auth.passwordTooShort', { n: PASSWORD_MIN_LEN }))
     return
   }
+  if (!PASSWORD_RE.test(password.value)) {
+    showErrorDialog(t('auth.passwordComplexity'))
+    return
+  }
   if (password.value !== confirmPwd.value) {
     showErrorDialog(t('auth.passwordMismatch'))
     return
   }
+  // 手机号与邮箱是找回密码的唯一凭据，注册时必须填写
+  if (!PHONE_RE.test(phone.value.trim())) {
+    showErrorDialog(t('auth.phoneInvalid'))
+    return
+  }
+  if (!EMAIL_RE.test(email.value.trim())) {
+    showErrorDialog(t('auth.emailInvalid'))
+    return
+  }
+
   submitting.value = true
   try {
-    await register(username.value.trim(), password.value, nickname.value.trim(), { silent: true })
+    await register({
+      username: username.value.trim(),
+      password: password.value,
+      nickname: nickname.value.trim() || undefined,
+      phone: phone.value.trim(),
+      email: email.value.trim(),
+    }, { silent: true })
     uni.showToast({ title: t('auth.registerSuccess'), icon: 'success' })
     setTimeout(() => uni.navigateBack(), 800)
   } catch (e) {
@@ -109,10 +146,10 @@ onMounted(() => {
         <input
           v-model="password"
           class="register-field__input"
-          :placeholder="t('auth.passwordPlaceholder')"
+          :placeholder="t('auth.registerPasswordPlaceholder')"
           placeholder-style="color:#B0A090"
           password
-          maxlength="64"
+          maxlength="50"
         />
       </view>
 
@@ -126,8 +163,39 @@ onMounted(() => {
           :placeholder="t('auth.confirmPasswordPlaceholder')"
           placeholder-style="color:#B0A090"
           password
-          maxlength="64"
+          maxlength="50"
         />
+      </view>
+
+      <!-- 手机号（找回密码凭据，必填） -->
+      <view class="register-field">
+        <text class="register-field__label">
+          {{ t('auth.phone') }} <text class="register-field__required">*</text>
+        </text>
+        <input
+          v-model="phone"
+          class="register-field__input"
+          type="number"
+          :placeholder="t('auth.phonePlaceholder')"
+          placeholder-style="color:#B0A090"
+          maxlength="11"
+        />
+      </view>
+
+      <!-- 邮箱（找回密码验证码接收方，必填） -->
+      <view class="register-field">
+        <text class="register-field__label">
+          {{ t('auth.email') }} <text class="register-field__required">*</text>
+        </text>
+        <input
+          v-model="email"
+          class="register-field__input"
+          type="text"
+          :placeholder="t('auth.emailPlaceholder')"
+          placeholder-style="color:#B0A090"
+          maxlength="100"
+        />
+        <text class="register-field__hint">{{ t('auth.emailHint') }}</text>
       </view>
 
       <button
@@ -137,6 +205,10 @@ onMounted(() => {
       >
         {{ submitting ? t('auth.registering') : t('auth.registerBtn') }}
       </button>
+
+      <view class="register-login-link" @tap="goLogin">
+        <text class="register-login-link__text">{{ t('auth.haveAccountGoLogin') }}</text>
+      </view>
 
       <view class="lang-switch-btn" @tap="switchLang">
         <text class="lang-switch-btn__text">🌐 {{ t('profile.switchLang') }}</text>
@@ -225,6 +297,26 @@ onMounted(() => {
     color: $color-text-primary;
     border: 2rpx solid $color-divider;
     box-sizing: border-box;
+  }
+
+  &__hint {
+    display: block;
+    margin-top: 8rpx;
+    font-size: 22rpx;
+    color: $color-text-hint;
+    line-height: 1.4;
+  }
+}
+
+.register-login-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 28rpx;
+
+  &__text {
+    font-size: 26rpx;
+    color: $color-primary;
   }
 }
 

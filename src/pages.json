@@ -29,15 +29,6 @@
       }
     },
     {
-      "path": "pages/favorites/folders",
-      "style": {
-        "navigationBarTitleText": "收藏夹管理",
-        "navigationBarBackgroundColor": "#E8956D",
-        "navigationBarTextStyle": "white",
-        "backgroundColor": "#FFF8F0"
-      }
-    },
-    {
       "path": "pages/rank/index",
       "style": {
         "navigationBarTitleText": "人气餐厅榜",
@@ -69,6 +60,24 @@
       "path": "pages/register/index",
       "style": {
         "navigationBarTitleText": "注册",
+        "navigationBarBackgroundColor": "#E8956D",
+        "navigationBarTextStyle": "white",
+        "backgroundColor": "#FFF8F0"
+      }
+    },
+    {
+      "path": "pages/forgot-password/index",
+      "style": {
+        "navigationBarTitleText": "找回密码",
+        "navigationBarBackgroundColor": "#E8956D",
+        "navigationBarTextStyle": "white",
+        "backgroundColor": "#FFF8F0"
+      }
+    },
+    {
+      "path": "pages/account-security/index",
+      "style": {
+        "navigationBarTitleText": "账户安全",
         "navigationBarBackgroundColor": "#E8956D",
         "navigationBarTextStyle": "white",
         "backgroundColor": "#FFF8F0"

@@ -36,6 +36,8 @@ const form = ref({
   introductionEn: '',
   serviceTypes: 3,
   hourlyRate: 50,
+  contactPhone: '',
+  contactWechat: '',
 })
 
 /** 提交中状态 */
@@ -151,6 +153,11 @@ async function handleSubmit() {
     uni.showToast({ title: t('interpreter.apply.serviceTypeRequired'), icon: 'none' })
     return
   }
+  // 联系方式用于订单确认后的线下转账，必填
+  if (!form.value.contactPhone.trim()) {
+    uni.showToast({ title: t('interpreter.apply.contactPhoneRequired'), icon: 'none' })
+    return
+  }
   submitting.value = true
   try {
     await applyInterpreter({
@@ -163,6 +170,8 @@ async function handleSubmit() {
       introductionEn: form.value.introductionEn,
       serviceTypes: form.value.serviceTypes,
       hourlyRate: Number(form.value.hourlyRate),
+      contactPhone: form.value.contactPhone.trim(),
+      contactWechat: form.value.contactWechat.trim() || undefined,
     })
     uni.showToast({ title: t('interpreter.apply.submitSuccess'), icon: 'success' })
     setTimeout(() => {
@@ -309,7 +318,7 @@ onMounted(() => {
       </view>
 
       <!-- 时薪 -->
-      <view class="form-section form-section--last">
+      <view class="form-section">
         <text class="form-section__title">{{ t('interpreter.apply.hourlyRate') }} *</text>
         <input
           class="form-input"
@@ -317,6 +326,29 @@ onMounted(() => {
           v-model.number="form.hourlyRate"
           :placeholder="t('interpreter.apply.hourlyRatePlaceholder')"
           placeholder-class="form-placeholder"
+        />
+      </view>
+
+      <!-- 联系方式（线下转账收款用，必填） -->
+      <view class="form-section form-section--last">
+        <text class="form-section__title">{{ t('interpreter.apply.contactPhone') }} *</text>
+        <text class="form-section__hint">{{ t('interpreter.apply.contactHint') }}</text>
+        <input
+          class="form-input"
+          type="text"
+          v-model="form.contactPhone"
+          :placeholder="t('interpreter.apply.contactPhonePlaceholder')"
+          placeholder-class="form-placeholder"
+          maxlength="20"
+        />
+        <text class="form-section__title form-section__title--sub">{{ t('interpreter.apply.contactWechat') }}</text>
+        <input
+          class="form-input"
+          type="text"
+          v-model="form.contactWechat"
+          :placeholder="t('interpreter.apply.contactWechatPlaceholder')"
+          placeholder-class="form-placeholder"
+          maxlength="50"
         />
       </view>
     </view>
@@ -364,6 +396,19 @@ onMounted(() => {
     font-size: 28rpx;
     color: $color-text-secondary;
     margin-bottom: 16rpx;
+
+    /* 同一区块内的次要字段标题（如微信号），与主标题拉开层级 */
+    &--sub {
+      margin-top: 24rpx;
+    }
+  }
+
+  &__hint {
+    display: block;
+    font-size: 22rpx;
+    color: $color-text-hint;
+    margin-bottom: 12rpx;
+    line-height: 1.5;
   }
 }
 

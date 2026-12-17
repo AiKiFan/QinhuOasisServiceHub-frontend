@@ -206,6 +206,11 @@ function goEditProfile() {
   uni.navigateTo({ url: '/pages/profile/edit' })
 }
 
+/** 跳转账户安全页（改密 / 换绑手机号），所有角色通用 */
+function goAccountSecurity() {
+  uni.navigateTo({ url: '/pages/account-security/index' })
+}
+
 onMounted(() => {
   refreshLanguage()
   init()
@@ -276,6 +281,10 @@ onShow(() => {
           <text class="profile-info-item__label">{{ t('profile.userId') }}</text>
           <text class="profile-info-item__value">{{ userInfo ? userInfo.userId : '' }}</text>
         </view>
+        <view class="profile-info-item">
+          <text class="profile-info-item__label">{{ t('profile.phone') }}</text>
+          <text class="profile-info-item__value">{{ userInfo ? (userInfo.phone || '-') : '' }}</text>
+        </view>
         <view class="profile-info-item profile-info-item--last">
           <text class="profile-info-item__label">{{ t('profile.email') }}</text>
           <text class="profile-info-item__value">{{ userInfo ? (userInfo.email || '-') : '' }}</text>
@@ -325,6 +334,13 @@ onShow(() => {
         <view class="menu-item" @tap="goMyFeedback">
           <text class="menu-item__icon">📋</text>
           <text class="menu-item__text">{{ t('feedback.view.title') }}</text>
+          <text class="menu-item__arrow">›</text>
+        </view>
+
+        <!-- 账户安全（所有角色可见：改密 / 换绑手机号） -->
+        <view class="menu-item" @tap="goAccountSecurity">
+          <text class="menu-item__icon">🔒</text>
+          <text class="menu-item__text">{{ t('profile.accountSecurity') }}</text>
           <text class="menu-item__arrow">›</text>
         </view>
 

@@ -5,6 +5,7 @@ import { onShow } from '@dcloudio/uni-app'
 import { getGuideDetail, publishGuide, updateMyGuide } from '@/api/guide'
 import { uploadImage } from '@/api/admin'
 import { getUser, requireLogin } from '@/utils/auth'
+import { generateIdempotencyKey } from '@/utils/request'
 import { getLanguage, t } from '@/utils/i18n'
 import SafeImage from '@/components/SafeImage/index.vue'
 
@@ -13,6 +14,14 @@ const editingId = ref(null)
 const form = ref({ postType: 2, title: '', titleEn: '', summary: '', content: '', coverImg: '', images: [], isPrivate: false })
 const submitting = ref(false)
 const uploading = ref(false)
+
+/**
+ * 本次发布的幂等键（仅新建时使用，编辑走 update 不需要）
+ *
+ * 进入页面时生成一次，发布失败重试沿用同一个键，服务端据此识别连点。
+ * 发布成功后重置，避免用户再发一篇时被误判为重复。
+ */
+const idempotencyKey = ref(generateIdempotencyKey())
 const isAdmin = computed(() => {
   const user = getUser()
   return Boolean(user && (user.role === 2 || user.role === 'admin'))
@@ -116,6 +125,8 @@ function replaceImage(index) {
 }
 
 async function submit() {
+  // 提交入口守卫：避免快速双击在 submitting 置位前发出两次请求
+  if (submitting.value) return
   if (!requireLogin()) return
   if (!form.value.title.trim() || !form.value.content.trim()) {
     uni.showToast({ title: t('guide.publish.formInvalid'), icon: 'none' })
@@ -124,7 +135,13 @@ async function submit() {
   submitting.value = true
   try {
     const payload = { ...form.value, title: form.value.title.trim(), content: form.value.content.trim() }
-    const result = isEditing.value ? await updateMyGuide(editingId.value, payload) : await publishGuide(payload)
+    const result = isEditing.value
+      ? await updateMyGuide(editingId.value, payload)
+      : await publishGuide(payload, idempotencyKey.value)
+    // 发布成功：换一把新键，避免再次发布时被服务端判为重复
+    if (!isEditing.value) {
+      idempotencyKey.value = generateIdempotencyKey()
+    }
     uni.showToast({ title: result?.status === 2 ? t('guide.publish.submitSuccessReview') : t('guide.publish.submitSuccessPublish'), icon: 'success' })
     setTimeout(() => uni.redirectTo({ url: `/pages/guide/detail?id=${result.id}` }), 600)
   } finally {

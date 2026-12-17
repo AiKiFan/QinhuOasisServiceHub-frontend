@@ -6,6 +6,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { submitFeedback, uploadFeedbackImage } from '@/api/feedback'
 import { isLoggedIn } from '@/utils/auth'
+import { generateIdempotencyKey } from '@/utils/request'
 import { t } from '@/utils/i18n'
 import SafeImage from '@/components/SafeImage/index.vue'
 import { saveImageCache } from '@/utils/image-cache'
@@ -31,6 +32,14 @@ const uploadedImages = ref([])
 
 /** 提交中状态 */
 const submitting = ref(false)
+
+/**
+ * 本次提交的幂等键
+ *
+ * 进入页面时生成一次，同一份反馈的重试沿用同一个键，服务端据此识别连点。
+ * 提交成功后重置，避免用户再次提交新反馈时被误判为重复。
+ */
+const idempotencyKey = ref(generateIdempotencyKey())
 
 /** 选中的类型信息 */
 const selectedType = computed(() => FEEDBACK_TYPES.find(t => t.value === form.value.feedbackType))
@@ -81,6 +90,9 @@ function removeImage(index) {
  * 提交反馈
  */
 async function handleSubmit() {
+  // 提交入口守卫：避免快速双击在 submitting 置位前发出两次请求
+  if (submitting.value) return
+
   if (!isLoggedIn()) {
     uni.showModal({
       title: t('common.tip'),
@@ -113,7 +125,9 @@ async function handleSubmit() {
       content: form.value.content.trim(),
       contact: form.value.contact.trim() || undefined,
       images: uploadedImages.value.length > 0 ? uploadedImages.value : undefined,
-    })
+    }, idempotencyKey.value)
+    // 提交成功：换一把新键，避免下次提交新反馈时被服务端判为重复
+    idempotencyKey.value = generateIdempotencyKey()
     uni.showToast({ title: t('feedback.success'), icon: 'success' })
     setTimeout(() => {
       uni.navigateBack()

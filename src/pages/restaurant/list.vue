@@ -5,6 +5,7 @@
 <script setup>
 import { ref, onMounted, computed } from 'vue'
 import { getRestaurantList } from '@/api/restaurant'
+import { buildAccessibleUrl } from '@/utils/image'
 import { t, getLanguage } from '@/utils/i18n'
 import TabBar from '@/components/TabBar/index.vue'
 
@@ -155,7 +156,7 @@ onMounted(() => {
         <!-- 封面图 -->
         <image
           class="rest-card__cover"
-          :src="item.coverImg"
+          :src="buildAccessibleUrl(item.coverImg)"
           mode="aspectFill"
           lazy-load
         />

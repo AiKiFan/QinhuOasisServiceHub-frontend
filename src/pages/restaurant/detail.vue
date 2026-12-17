@@ -3,12 +3,12 @@
   @author AiKiFan
 -->
 <script setup>
-import { ref, computed } from 'vue'
-import { onLoad } from '@dcloudio/uni-app'
+import { ref, computed, watch } from 'vue'
+import { onLoad, onShow } from '@dcloudio/uni-app'
 import { getRestaurantDetail } from '@/api/restaurant'
 import { getCommentList, postComment, COMMENT_TARGET_TYPE } from '@/api/comment'
 import { isLoggedIn, getUser } from '@/utils/auth'
-import { t } from '@/utils/i18n'
+import { language, t } from '@/utils/i18n'
 import { checkFavorite, addFavorite, removeFavorite, FAVORITE_TYPE } from '@/api/favorites'
 import SafeImage from '@/components/SafeImage/index.vue'
 import { previewImage } from '@/utils/image'
@@ -18,6 +18,9 @@ const pageOptions = ref({})
 
 /** 餐厅详情数据 */
 const detail = ref(null)
+/** 语言切换时避免旧请求覆盖新语言的详情 */
+let detailRequestId = 0
+
 /** 加载状态 */
 const loading = ref(false)
 /** 是否加载失败 */
@@ -92,7 +95,7 @@ async function toggleFavorite() {
   if (!restaurant) return
 
   if (!isLoggedIn()) {
-    loginHintMessage.value = '请先登录后再收藏'
+    loginHintMessage.value = t('favorites.loginRequired')
     showLoginHint.value = true
     return
   }
@@ -106,7 +109,7 @@ async function toggleFavorite() {
     } else {
       await addFavorite(FAVORITE_TYPE.RESTAURANT, restaurant.id)
       isFavorited.value = true
-      uni.showToast({ title: '已收藏', icon: 'success' })
+      uni.showToast({ title: t('favorites.added'), icon: 'success' })
     }
   } catch (error) {
     isFavorited.value = previousState
@@ -119,6 +122,7 @@ async function toggleFavorite() {
  */
 
 async function loadDetail() {
+  const requestId = ++detailRequestId
   const id = pageOptions.value.id
   if (!id) {
     hasError.value = true
@@ -127,7 +131,9 @@ async function loadDetail() {
   loading.value = true
   hasError.value = false
   try {
-    detail.value = await getRestaurantDetail(id)
+    const nextDetail = await getRestaurantDetail(id)
+    if (requestId !== detailRequestId) return
+    detail.value = nextDetail
     // 检查收藏状态（如果已登录）
     if (isLoggedIn()) {
       try {
@@ -139,9 +145,9 @@ async function loadDetail() {
     }
     loadComments(true)
   } catch {
-    hasError.value = true
+    if (requestId === detailRequestId) hasError.value = true
   } finally {
-    loading.value = false
+    if (requestId === detailRequestId) loading.value = false
   }
 }
 
@@ -256,14 +262,14 @@ function goToLogin() {
  */
 function openMap() {
   if (!detail.value?.lat || !detail.value?.lng) {
-    uni.showToast({ title: '暂无位置信息', icon: 'none' })
+    uni.showToast({ title: t('restaurant.noLocation'), icon: 'none' })
     return
   }
   const lat = parseFloat(detail.value.lat)
   const lng = parseFloat(detail.value.lng)
   // #ifdef H5
   // H5 环境：打开高德地图网页版，页面顶部有"到这里"按钮
-  const name = encodeURIComponent(detail.value.displayName || '餐厅位置')
+  const name = encodeURIComponent(detail.value.displayName || t('restaurant.locationTitle'))
   window.open(
     `https://ditu.amap.com/?geo=${lng},${lat}&name=${name}`,
     '_blank'
@@ -276,7 +282,7 @@ function openMap() {
     name: detail.value.displayName,
     address: detail.value.address,
     fail: () => {
-      uni.showToast({ title: '导航失败', icon: 'none' })
+      uni.showToast({ title: t('restaurant.navigationFailed'), icon: 'none' })
     }
   })
   // #endif
@@ -294,6 +300,25 @@ function makePhoneCall() {
     phoneNumber: detail.value.phone,
   })
 }
+
+watch(language, async () => {
+  uni.setNavigationBarTitle({ title: t('page.restaurantDetail.title') })
+  const id = pageOptions.value.id
+  if (!id) return
+  const requestId = ++detailRequestId
+  try {
+    const nextDetail = await getRestaurantDetail(id)
+    if (requestId === detailRequestId) detail.value = nextDetail
+  } catch {
+    // 保留已加载的详情；请求层负责显示错误提示。
+  } finally {
+    if (requestId === detailRequestId) loading.value = false
+  }
+})
+
+onShow(() => {
+  uni.setNavigationBarTitle({ title: t('page.restaurantDetail.title') })
+})
 
 onLoad((options) => {
   // uni-app 官方方式：onLoad 回调参数即为 URL query 解析后的对象

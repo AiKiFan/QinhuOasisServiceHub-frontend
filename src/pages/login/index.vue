@@ -63,6 +63,11 @@ function goRegister() {
   uni.navigateTo({ url: '/pages/register/index' })
 }
 
+/** 跳转忘记密码页 */
+function goForgot() {
+  uni.navigateTo({ url: '/pages/forgot-password/index' })
+}
+
 onMounted(() => {
   uni.setNavigationBarTitle({ title: t('page.login.title') })
 })
@@ -117,6 +122,10 @@ onMounted(() => {
       <view class="login-footer">
         <text class="login-footer__text">{{ t('auth.noAccount') }}</text>
         <text class="login-footer__link" @tap="goRegister">{{ t('auth.registerBtn') }}</text>
+      </view>
+
+      <view class="login-footer login-footer--forgot">
+        <text class="login-footer__link" @tap="goForgot">{{ t('auth.forgotPassword') }}</text>
       </view>
     </view>
   </view>
