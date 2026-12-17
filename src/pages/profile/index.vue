@@ -281,6 +281,10 @@ onShow(() => {
           <text class="profile-info-item__label">{{ t('profile.userId') }}</text>
           <text class="profile-info-item__value">{{ userInfo ? userInfo.userId : '' }}</text>
         </view>
+        <view class="profile-info-item">
+          <text class="profile-info-item__label">{{ t('profile.phone') }}</text>
+          <text class="profile-info-item__value">{{ userInfo ? (userInfo.phone || '-') : '' }}</text>
+        </view>
         <view class="profile-info-item profile-info-item--last">
           <text class="profile-info-item__label">{{ t('profile.email') }}</text>
           <text class="profile-info-item__value">{{ userInfo ? (userInfo.email || '-') : '' }}</text>
