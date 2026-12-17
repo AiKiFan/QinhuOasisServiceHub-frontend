@@ -7,13 +7,23 @@
 import { getToken, logout } from '@/utils/auth'
 import { getLanguage } from '@/utils/i18n'
 
-/** API 基础路径 - 自动识别当前访问的 host（电脑用 localhost，手机用局域网 IP） */
-// #ifdef H5
-const BASE_URL = `${location.protocol}//${location.hostname}:8080/api`
-// #endif
-// #ifndef H5
-const BASE_URL = 'http://localhost:8080/api'
-// #endif
+/**
+ * API 基础路径
+ *
+ * 默认走同源相对路径 /api，由 Nginx 反代到后端，部署时无需改代码。
+ * 开发环境由 vite 的 devServer.proxy 转发；
+ * 若需指向独立后端，构建时设置 VITE_API_BASE_URL。
+ */
+const BASE_URL = (() => {
+  const configured = import.meta.env?.VITE_API_BASE_URL
+  if (configured) return configured.replace(/\/+$/, '')
+  return '/api'
+})()
+
+/** 供上传接口等需要自行拼 URL 的场景复用 */
+export function getApiBaseUrl() {
+  return BASE_URL
+}
 
 /** 业务成功状态码 */
 const HTTP_SUCCESS_CODE = 200
