@@ -1,0 +1,11 @@
+# 构建上下文排除项：这些在镜像里会由构建过程重新生成，
+# 拷进去既拖慢构建，又可能用宿主机的旧产物覆盖容器内的新构建结果
+node_modules
+dist
+unpackage
+.commit-backup
+
+.git
+.gitignore
+*.log
+.DS_Store
