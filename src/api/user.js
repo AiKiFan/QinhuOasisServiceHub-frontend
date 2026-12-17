@@ -29,9 +29,8 @@ export function updateMyProfile(data) {
 /**
  * 修改密码（需登录）
  * 接口：POST /api/users/me/password
- * 旧密码可留空——Token 有效期内也可能忘记密码，此时凭邮箱验证码证明归属
+ * 账号归属由邮箱验证码证明，不要求当前密码
  * @param {Object} data
- * @param {string} [data.oldPassword] - 当前密码（选填）
  * @param {string} data.newPassword - 新密码
  * @param {string} data.email - 账号绑定邮箱
  * @param {string} data.verifyCode - 邮箱验证码

@@ -24,13 +24,15 @@ function showErrorDialog(msg) {
 }
 
 const PASSWORD_MIN_LEN = 8
+/** 新密码须同时含字母与数字，与后端 ChangePasswordReq 的校验保持一致 */
+const PASSWORD_RE = /^(?=.*[A-Za-z])(?=.*\d).+$/
 const PHONE_RE = /^1[3-9]\d{9}$/
 
 /** 账号绑定邮箱，未绑定则无法改密 */
 const boundEmail = computed(() => (currentUser.value.email || '').trim())
 
 /** 改密表单 */
-const pwdForm = ref({ oldPassword: '', newPassword: '', confirmPwd: '', verifyCode: '' })
+const pwdForm = ref({ newPassword: '', confirmPwd: '', verifyCode: '' })
 const pwdSubmitting = ref(false)
 /** 换绑表单 */
 const phoneForm = ref({ phone: '', verifyCode: '' })
@@ -78,7 +80,8 @@ async function handleSendCode() {
 
 /**
  * 提交修改密码
- * 旧密码可留空：Token 有效期内也可能忘记密码，此时靠邮箱验证码证明归属
+ * 账号归属由邮箱验证码证明；一直存在「忘记密码」这条只需账号 + 邮箱 + 验证码的旁路，
+ * 因此这里不再要求当前密码
  */
 async function handleChangePassword() {
   if (pwdSubmitting.value) return
@@ -89,6 +92,10 @@ async function handleChangePassword() {
   }
   if (pwdForm.value.newPassword.length < PASSWORD_MIN_LEN) {
     showErrorDialog(t('auth.newPasswordTooShort', { n: PASSWORD_MIN_LEN }))
+    return
+  }
+  if (!PASSWORD_RE.test(pwdForm.value.newPassword)) {
+    showErrorDialog(t('auth.passwordComplexity'))
     return
   }
   if (pwdForm.value.newPassword !== pwdForm.value.confirmPwd) {
@@ -103,13 +110,12 @@ async function handleChangePassword() {
   pwdSubmitting.value = true
   try {
     await changeMyPassword({
-      oldPassword: pwdForm.value.oldPassword || undefined,
       newPassword: pwdForm.value.newPassword,
       email: boundEmail.value,
       verifyCode: pwdForm.value.verifyCode.trim(),
     }, { silent: true })
     uni.showToast({ title: t('auth.changeSuccess'), icon: 'success' })
-    pwdForm.value = { oldPassword: '', newPassword: '', confirmPwd: '', verifyCode: '' }
+    pwdForm.value = { newPassword: '', confirmPwd: '', verifyCode: '' }
     // 改密使旧 Token 失效，必须重新登录
     setTimeout(() => {
       uni.removeStorageSync('token')
@@ -205,18 +211,6 @@ onUnmounted(() => {
 
       <!-- 修改密码 -->
       <view v-if="activeTab === 'password'">
-        <view class="security-field">
-          <text class="security-field__label">{{ t('auth.oldPassword') }}</text>
-          <input
-            v-model="pwdForm.oldPassword"
-            class="security-field__input"
-            password
-            :placeholder="t('auth.oldPasswordOptionalHint')"
-            placeholder-style="color:#B0A090"
-            maxlength="50"
-          />
-        </view>
-
         <view class="security-field">
           <text class="security-field__label">
             {{ t('auth.newPassword') }} <text class="security-field__required">*</text>

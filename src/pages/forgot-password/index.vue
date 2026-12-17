@@ -25,6 +25,8 @@ let timer = null
 
 /** 校验常量 */
 const PASSWORD_MIN_LEN = 8
+/** 新密码须同时含字母与数字，与后端 ResetPasswordReq 的校验保持一致 */
+const PASSWORD_RE = /^(?=.*[A-Za-z])(?=.*\d).+$/
 const PHONE_RE = /^1[3-9]\d{9}$/
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -100,6 +102,10 @@ async function handleReset() {
   }
   if (newPassword.value.length < PASSWORD_MIN_LEN) {
     showErrorDialog(t('auth.newPasswordTooShort', { n: PASSWORD_MIN_LEN }))
+    return
+  }
+  if (!PASSWORD_RE.test(newPassword.value)) {
+    showErrorDialog(t('auth.passwordComplexity'))
     return
   }
   if (newPassword.value !== confirmPwd.value) {

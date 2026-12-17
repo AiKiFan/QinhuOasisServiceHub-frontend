@@ -4,7 +4,7 @@
  * @author AiKiFan
  */
 
-import { getToken } from '@/utils/auth'
+import { getToken, logout } from '@/utils/auth'
 import { getLanguage } from '@/utils/i18n'
 
 /** API 基础路径 - 自动识别当前访问的 host（电脑用 localhost，手机用局域网 IP） */
@@ -17,6 +17,31 @@ const BASE_URL = 'http://localhost:8080/api'
 
 /** 业务成功状态码 */
 const HTTP_SUCCESS_CODE = 200
+
+/**
+ * 表示「当前登录态已失效」的业务码
+ *
+ * <p>过期或损坏的 Token 在后端按未登录处理，需要登录的接口会返回 401；
+ * 改密/禁用导致的令牌版本失效则返回 1005。两者都必须清掉本地 Token，
+ * 否则每次请求都会带着这条废 Token，连登录接口都可能受牵连。</p>
+ */
+const SESSION_INVALID_CODES = [401, 1005]
+
+/** 避免多个并发请求各自弹一次登录提示 */
+let redirectingToLogin = false
+
+/** 清理本地登录态并跳转登录页 */
+function handleSessionInvalid() {
+  logout()
+  if (redirectingToLogin) return
+  redirectingToLogin = true
+  uni.reLaunch({
+    url: '/pages/login/index',
+    complete: () => {
+      redirectingToLogin = false
+    },
+  })
+}
 
 /**
  * 生成幂等键
@@ -68,13 +93,19 @@ function request(url, method = 'GET', data = {}, header = {}, options = {}) {
         const body = res.data
         if (body && body.code === HTTP_SUCCESS_CODE) {
           resolve(body.data)
-        } else {
-          const msg = (body && body.message) || '请求失败'
-          if (!silent) {
-            uni.showToast({ title: msg, icon: 'none' })
-          }
-          reject(new Error(msg))
+          return
         }
+        // 登录态失效：清 Token 并回登录页，避免一直带着废 Token 发请求
+        if (body && SESSION_INVALID_CODES.includes(body.code)) {
+          handleSessionInvalid()
+          reject(new Error((body && body.message) || '登录已失效'))
+          return
+        }
+        const msg = (body && body.message) || '请求失败'
+        if (!silent) {
+          uni.showToast({ title: msg, icon: 'none' })
+        }
+        reject(new Error(msg))
       },
       fail(err) {
         if (!silent) {

@@ -34,7 +34,9 @@ function showErrorDialog(msg) {
 
 /** 校验常量 */
 const USERNAME_MIN_LEN = 3
-const PASSWORD_MIN_LEN = 6
+const PASSWORD_MIN_LEN = 8
+/** 密码须同时含字母与数字，与后端 RegisterReq 的校验保持一致 */
+const PASSWORD_RE = /^(?=.*[A-Za-z])(?=.*\d).+$/
 /** 手机号：中国大陆号段 */
 const PHONE_RE = /^1[3-9]\d{9}$/
 /** 邮箱：宽松但足够的格式校验，最终以后端为准 */
@@ -59,6 +61,10 @@ async function handleRegister() {
   }
   if (password.value.length < PASSWORD_MIN_LEN) {
     showErrorDialog(t('auth.passwordTooShort', { n: PASSWORD_MIN_LEN }))
+    return
+  }
+  if (!PASSWORD_RE.test(password.value)) {
+    showErrorDialog(t('auth.passwordComplexity'))
     return
   }
   if (password.value !== confirmPwd.value) {
@@ -140,10 +146,10 @@ onMounted(() => {
         <input
           v-model="password"
           class="register-field__input"
-          :placeholder="t('auth.passwordPlaceholder')"
+          :placeholder="t('auth.registerPasswordPlaceholder')"
           placeholder-style="color:#B0A090"
           password
-          maxlength="64"
+          maxlength="50"
         />
       </view>
 
@@ -157,7 +163,7 @@ onMounted(() => {
           :placeholder="t('auth.confirmPasswordPlaceholder')"
           placeholder-style="color:#B0A090"
           password
-          maxlength="64"
+          maxlength="50"
         />
       </view>
 
