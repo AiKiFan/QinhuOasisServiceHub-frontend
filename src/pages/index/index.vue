@@ -1,6 +1,6 @@
 <!--
-  首页 - 沁湖驿站 · 明月山景区
-  包含：轮播图、天气、快捷入口
+  首页 - 沁湖驿站 · 明月山景区（轻户外文旅版）
+  按游客出行决策组织：景区状态、天气体感、交通索道、推荐路线与服务导览
   @author AiKiFan
 -->
 <script setup>
@@ -8,26 +8,42 @@ import { ref, onMounted, computed } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
 import { getLanguage, t } from '@/utils/i18n'
 import TabBar from '@/components/TabBar/index.vue'
-import HomeSwiper from '@/components/HomeSwiper/index.vue'
+import HomeHero from '@/components/HomeHero/index.vue'
 import WeatherCard from '@/components/WeatherCard/index.vue'
 
 const currentLang = ref(getLanguage())
 
-/** 快捷入口配置 */
-const QUICK_LINKS = computed(() => {
+const ESSENTIALS = computed(() => {
   currentLang.value
   return [
-    { icon: '🏆', label: t('home.rankings'), path: '/pages/rank/index', color: '#E8956D' },
-    { icon: '🗺️', label: t('guide.listTitle'), path: '/pages/guide/list', color: '#E8956D' },
-    { icon: '🍽️', label: t('home.restaurantList'), path: '/pages/restaurant/list', color: '#FF7043' },
-    { icon: '🌍', label: t('home.interpreters'), path: '/pages/interpreter/list', color: '#5C6BC0' },
-    { icon: '🏔️', label: t('home.scenicSpots'), path: '/pages/scenic/list', color: '#66BB6A' },
-    { icon: '🚗', label: t('home.parking'), path: '/pages/parking/detail', color: '#FFB74D' },
-    { icon: '👤', label: t('home.profile'), path: '/pages/profile/index', color: '#78909C' },
+    {
+      icon: 'P',
+      title: t('home.parkingTitle'),
+      caption: t('home.parkingCaption'),
+      path: '/pages/parking/detail',
+      tone: 'green',
+    },
+    {
+      icon: '索',
+      title: t('home.cableTitle'),
+      caption: t('home.cableCaption'),
+      path: '/pages/scenic/list',
+      tone: 'blue',
+    },
   ]
 })
 
-/** 快捷入口跳转 */
+const SERVICES = computed(() => {
+  currentLang.value
+  return [
+    { icon: '餐', label: t('home.restaurantList'), caption: t('home.foodCaption'), path: '/pages/restaurant/list', tone: 'sand' },
+    { icon: '榜', label: t('home.rankings'), caption: t('home.rankCaption'), path: '/pages/rank/index', tone: 'green' },
+    { icon: '游', label: t('guide.listTitle'), caption: t('home.guideCaption'), path: '/pages/guide/list', tone: 'blue' },
+    { icon: '译', label: t('home.interpreters'), caption: t('home.interpreterCaption'), path: '/pages/interpreter/list', tone: 'green' },
+    { icon: '我', label: t('home.profile'), caption: t('home.profileCaption'), path: '/pages/profile/index', tone: 'sand' },
+  ]
+})
+
 function goTo(path) {
   const tabBarPaths = ['/pages/index/index', '/pages/search/index', '/pages/favorites/index', '/pages/profile/index']
   if (tabBarPaths.includes(path)) {
@@ -42,38 +58,96 @@ function refreshLanguage() {
   uni.setNavigationBarTitle({ title: t('page.index.title') })
 }
 
-onMounted(() => {
-  refreshLanguage()
-})
-
-onShow(() => {
-  refreshLanguage()
-})
+onMounted(refreshLanguage)
+onShow(refreshLanguage)
 </script>
 
 <template>
   <view class="home-page" :data-lang="currentLang">
-    <HomeSwiper />
+    <HomeHero />
     <WeatherCard />
 
-    <view class="quick-section">
-      <text class="section-title">⚡ {{ t('home.quickServices') }}</text>
-      <view class="quick-grid">
+    <!-- 交通与索道：游客出发前最需要确认的两项信息 -->
+    <view class="home-section">
+      <view class="section-heading">
+        <text class="section-heading__title">{{ t('home.essentials') }}</text>
+        <text class="section-heading__subtitle">{{ t('home.essentialsSubtitle') }}</text>
+      </view>
+      <view class="essential-list">
         <view
-          v-for="link in QUICK_LINKS"
-          :key="link.path"
-          class="quick-item"
-          @tap="goTo(link.path)"
+          v-for="item in ESSENTIALS"
+          :key="item.path"
+          class="essential-card"
+          hover-class="essential-card--hover"
+          @tap="goTo(item.path)"
         >
-          <view
-            class="quick-item__icon-wrap"
-            :style="{ backgroundColor: link.color + '20' }"
-          >
-            <text class="quick-item__icon">{{ link.icon }}</text>
+          <view class="essential-card__icon" :class="`essential-card__icon--${item.tone}`">
+            <text>{{ item.icon }}</text>
           </view>
-          <text class="quick-item__label">{{ link.label }}</text>
+          <view class="essential-card__content">
+            <text class="essential-card__title">{{ item.title }}</text>
+            <text class="essential-card__caption">{{ item.caption }}</text>
+          </view>
+          <text class="essential-card__arrow">→</text>
         </view>
       </view>
+    </view>
+
+    <!-- 推荐路线 -->
+    <view class="home-section">
+      <view class="section-heading">
+        <text class="section-heading__title">{{ t('home.recommendedRoutes') }}</text>
+        <text class="section-heading__subtitle">{{ t('home.routeSubtitle') }}</text>
+      </view>
+      <view class="route-card" @tap="goTo('/pages/guide/list')">
+        <view class="route-card__top">
+          <text class="route-card__tag">{{ t('home.halfDay') }}</text>
+          <text class="route-card__duration">{{ t('home.routeDuration') }}</text>
+        </view>
+        <text class="route-card__title">{{ t('home.halfDayTitle') }}</text>
+        <text class="route-card__description">{{ t('home.halfDayDesc') }}</text>
+        <view class="route-card__steps">
+          <text class="route-card__step">明月山索道</text>
+          <text class="route-card__step-arrow">→</text>
+          <text class="route-card__step">青云栈道</text>
+          <text class="route-card__step-arrow">→</text>
+          <text class="route-card__step">月亮湖</text>
+        </view>
+        <view class="route-card__footer">
+          <text class="route-card__link">{{ t('home.viewRoute') }}</text>
+          <view class="route-card__link-icon">→</view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 服务导览 -->
+    <view class="home-section home-section--services">
+      <view class="section-heading">
+        <text class="section-heading__title">{{ t('home.guideServices') }}</text>
+        <text class="section-heading__subtitle">{{ t('home.guideServicesSubtitle') }}</text>
+      </view>
+      <view class="service-list">
+        <view
+          v-for="item in SERVICES"
+          :key="item.path"
+          class="service-card"
+          hover-class="service-card--hover"
+          @tap="goTo(item.path)"
+        >
+          <view class="service-card__icon" :class="`service-card__icon--${item.tone}`">
+            <text>{{ item.icon }}</text>
+          </view>
+          <view class="service-card__content">
+            <text class="service-card__label">{{ item.label }}</text>
+            <text class="service-card__caption">{{ item.caption }}</text>
+          </view>
+          <text class="service-card__arrow">›</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="home-footer">
+      <text class="home-footer__text">自在山野 · 从容出发</text>
     </view>
 
     <TabBar active="home" :lang="currentLang" />
@@ -85,58 +159,296 @@ onShow(() => {
 
 .home-page {
   min-height: 100vh;
-  background-color: $color-bg-page;
+  padding-bottom: $space-tab-bar;
+  padding-bottom: calc(#{$space-tab-bar} + constant(safe-area-inset-bottom));
+  padding-bottom: calc(#{$space-tab-bar} + env(safe-area-inset-bottom));
+  background-color: $outdoor-bg;
+  color: $outdoor-ink;
+  font-family: $outdoor-font;
+  font-weight: 400;
 }
 
-.section-title {
-  display: block;
-  font-size: 30rpx;
-  font-weight: 600;
-  color: $color-text-primary;
-  margin-bottom: 20rpx;
+.home-section {
+  margin: 48rpx 24rpx 0;
 }
 
-.quick-section {
-  margin: 32rpx 24rpx 0;
+.section-heading {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 24rpx;
+  padding: 0 8rpx;
+
+  &__title {
+    font-size: 34rpx;
+    font-weight: 600;
+    line-height: 1.4;
+    color: $outdoor-ink;
+  }
+
+  &__subtitle {
+    margin-top: 8rpx;
+    font-size: 22rpx;
+    font-weight: 400;
+    line-height: 1.5em;
+    color: $outdoor-muted;
+  }
 }
 
-.quick-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
+.essential-list {
+  display: flex;
+  flex-direction: column;
   gap: 20rpx;
 }
 
-.quick-item {
+.essential-card {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 12rpx;
-  padding: 20rpx 0;
-  background-color: $color-bg-card;
-  border-radius: 16rpx;
-  box-shadow: 0 2rpx 12rpx rgba(232, 149, 109, 0.06);
+  gap: 24rpx;
+  padding: 28rpx;
+  border-radius: 32rpx;
+  background-color: $outdoor-card;
+  box-shadow: 0 8rpx 28rpx rgba(47, 107, 85, 0.06);
+  transition: transform 200ms ease, opacity 200ms ease;
 
-  &__icon-wrap {
-    width: 80rpx;
-    height: 80rpx;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+  &--hover {
+    opacity: 0.88;
+    transform: scale(0.99);
   }
 
   &__icon {
-    font-size: 40rpx;
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 88rpx;
+    height: 88rpx;
+    border-radius: 28rpx;
+    font-size: 32rpx;
+    font-weight: 700;
+
+    &--green {
+      background-color: rgba(47, 107, 85, 0.12);
+      color: $outdoor-primary;
+    }
+
+    &--blue {
+      background-color: rgba(111, 147, 168, 0.16);
+      color: $outdoor-secondary;
+    }
+  }
+
+  &__content {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  &__title {
+    font-size: 30rpx;
+    font-weight: 600;
+    line-height: 1.5em;
+  }
+
+  &__caption {
+    margin-top: 4rpx;
+    font-size: 22rpx;
+    line-height: 1.5em;
+    color: $outdoor-muted;
+  }
+
+  &__arrow {
+    padding: 12rpx;
+    font-size: 30rpx;
+    color: $outdoor-primary;
+  }
+}
+
+.route-card {
+  padding: 32rpx;
+  border-radius: 32rpx;
+  background: linear-gradient(145deg, #E8DFD0 0%, #F0E9DD 100%);
+  box-shadow: 0 12rpx 32rpx rgba(95, 83, 61, 0.08);
+
+  &__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24rpx;
+  }
+
+  &__tag {
+    padding: 10rpx 20rpx;
+    border-radius: 999rpx;
+    background-color: $outdoor-primary;
+    color: #FFFFFF;
+    font-size: 20rpx;
+    font-weight: 500;
+    line-height: 1.5em;
+  }
+
+  &__duration {
+    font-size: 22rpx;
+    font-weight: 500;
+    line-height: 1.5em;
+    color: $outdoor-text;
+  }
+
+  &__title {
+    display: block;
+    margin-top: 24rpx;
+    font-size: 36rpx;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  &__description {
+    display: block;
+    margin-top: 12rpx;
+    font-size: 24rpx;
+    line-height: 1.5em;
+    color: $outdoor-text;
+  }
+
+  &__steps {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12rpx;
+    margin-top: 24rpx;
+    padding: 20rpx 24rpx;
+    border-radius: 24rpx;
+    background-color: rgba(255, 255, 255, 0.52);
+  }
+
+  &__step {
+    font-size: 22rpx;
+    font-weight: 500;
+    line-height: 1.5em;
+    color: $outdoor-primary;
+  }
+
+  &__step-arrow {
+    font-size: 20rpx;
+    color: $outdoor-muted;
+  }
+
+  &__footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 24rpx;
+  }
+
+  &__link {
+    font-size: 24rpx;
+    font-weight: 600;
+    line-height: 1.5em;
+    color: $outdoor-primary;
+  }
+
+  &__link-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 56rpx;
+    height: 56rpx;
+    border-radius: 50%;
+    background-color: $outdoor-primary;
+    color: #FFFFFF;
+    font-size: 26rpx;
+  }
+}
+
+.service-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16rpx;
+}
+
+.service-card {
+  display: flex;
+  align-items: center;
+  gap: 24rpx;
+  padding: 24rpx 28rpx;
+  border-radius: 32rpx;
+  background-color: $outdoor-card;
+  box-shadow: 0 8rpx 24rpx rgba(47, 107, 85, 0.05);
+  transition: transform 200ms ease, opacity 200ms ease;
+
+  &--hover {
+    opacity: 0.88;
+    transform: scale(0.99);
+  }
+
+  &__icon {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 72rpx;
+    height: 72rpx;
+    border-radius: 24rpx;
+    font-size: 26rpx;
+    font-weight: 600;
+
+    &--green {
+      background-color: rgba(47, 107, 85, 0.1);
+      color: $outdoor-primary;
+    }
+
+    &--blue {
+      background-color: rgba(111, 147, 168, 0.14);
+      color: $outdoor-secondary;
+    }
+
+    &--sand {
+      background-color: rgba(232, 223, 208, 0.7);
+      color: #7A6B52;
+    }
+  }
+
+  &__content {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
   }
 
   &__label {
-    font-size: 24rpx;
-    color: $color-text-primary;
-    font-weight: 500;
-    text-align: center;
-    word-break: break-word;
-    line-height: 1.3;
-    max-width: 100%;
+    font-size: 28rpx;
+    font-weight: 600;
+    line-height: 1.5em;
+  }
+
+  &__caption {
+    margin-top: 4rpx;
+    overflow: hidden;
+    font-size: 22rpx;
+    line-height: 1.5em;
+    color: $outdoor-muted;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__arrow {
+    padding: 12rpx;
+    font-size: 40rpx;
+    font-weight: 400;
+    line-height: 1;
+    color: $outdoor-primary;
+  }
+}
+
+.home-footer {
+  padding: 48rpx 24rpx 24rpx;
+  text-align: center;
+
+  &__text {
+    font-size: 20rpx;
+    letter-spacing: 4rpx;
+    line-height: 1.5em;
+    color: $outdoor-muted;
   }
 }
 </style>

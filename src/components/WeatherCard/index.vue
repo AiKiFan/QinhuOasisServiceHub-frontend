@@ -1,52 +1,34 @@
 <!--
-  景区天气卡片组件
-  显示明月山景区实时天气 + 未来3天预报
+  今日出行天气卡片（轻户外版）
+  实时天气、体感与未来三日预报，数据接口保持不变
   @author AiKiFan
 -->
 <script setup>
 import { ref, onMounted } from 'vue'
 import { getRealtimeWeather, getWeatherForecast } from '@/api/weather'
 import { t } from '@/utils/i18n'
+import AppCard from '@/components/AppCard/index.vue'
 
-/** 实时天气数据 */
 const weather = ref(null)
-/** 未来3天预报 */
 const forecast = ref([])
-/** 加载状态 */
 const loading = ref(true)
-/** 加载失败 */
 const hasError = ref(false)
 
-/** 天气图标映射（和风天气 icon code → Emoji） */
 const WEATHER_ICONS = {
-  // 晴
-  '100': '☀️',
-  // 多云
-  '101': '🌤️', '102': '⛅', '103': '🌥️',
-  // 阴
-  '104': '☁️',
-  // 风
-  '200': '🌪️', '201': '🌫️', '202': '🌫️', '203': '🌫️', '204': '🌫️', '205': '💨',
-  // 雷
-  '206': '⛈️', '207': '⚡️', '208': '⛈️', '209': '⛈️',
-  // 暴雨
-  '210': '🌧️', '211': '🌧️', '212': '🌧️', '213': '🌧️',
-  // 雨
-  '300': '🌦️', '301': '🌧️', '302': '⛈️', '303': '🌧️', '304': '🌧️', '305': '🌧️', '306': '🌧️', '307': '🌧️', '308': '🌧️', '309': '🌧️',
-  // 雪
-  '400': '🌨️', '401': '🌨️', '402': '❄️', '403': '❄️', '404': '🌨️', '405': '🌨️', '406': '🌨️', '407': '🌨️', '408': '❄️', '409': '❄️',
-  // 雾霾
-  '500': '🌫️', '501': '🌫️', '502': '🌫️', '503': '🌫️', '504': '🌫️', '505': '🌫️', '506': '🌫️', '507': '🌫️', '508': '🌫️', '509': '🌫️', '510': '🌫️', '511': '🌫️', '512': '🌫️', '513': '🌫️', '514': '🌫️', '515': '🌫️', '516': '🌫️', '517': '🌫️', '518': '🌫️', '519': '🌫️',
-  // 晴/阴/多云
-  '800': '☀️', '801': '🌤️', '802': '⛅', '803': '🌥️', '804': '☁️',
-  // 其他
-  '900': '🌨️', '901': '🌧️', '902': '❄️', '903': '☀️', '904': '🌤️', '905': '💨', '906': '🌨️', '907': '🌫️', '908': '🌫️', '909': '🌪️', '999': '☀️',
+  '100': 'sunny',
+  '101': 'cloudy', '102': 'cloudy', '103': 'cloudy',
+  '104': 'overcast',
+  '200': 'wind', '201': 'fog', '202': 'fog', '203': 'fog', '204': 'fog', '205': 'wind',
+  '206': 'storm', '207': 'storm', '208': 'storm', '209': 'storm',
+  '210': 'rain', '211': 'rain', '212': 'rain', '213': 'rain',
+  '300': 'rain', '301': 'rain', '302': 'storm', '303': 'storm', '304': 'storm', '305': 'rain', '306': 'rain', '307': 'rain', '308': 'rain', '309': 'rain',
+  '400': 'snow', '401': 'snow', '402': 'snow', '403': 'snow', '404': 'snow', '405': 'snow', '406': 'snow', '407': 'snow', '408': 'snow', '409': 'snow',
+  '500': 'fog', '501': 'fog', '502': 'fog', '503': 'fog', '504': 'fog', '505': 'fog', '506': 'fog', '507': 'fog', '508': 'fog', '509': 'fog', '510': 'fog', '511': 'fog', '512': 'fog', '513': 'fog', '514': 'fog', '515': 'fog', '516': 'fog', '517': 'fog', '518': 'fog', '519': 'fog',
+  '800': 'sunny', '801': 'cloudy', '802': 'cloudy', '803': 'cloudy', '804': 'overcast',
+  '900': 'snow', '901': 'rain', '902': 'snow', '903': 'sunny', '904': 'cloudy', '905': 'wind', '906': 'snow', '907': 'fog', '908': 'fog', '909': 'wind', '999': 'sunny',
 }
 
-/** 星期映射（带国际化） */
 const WEEK_DAYS = ['weather.sun', 'weather.mon', 'weather.tue', 'weather.wed', 'weather.thu', 'weather.fri', 'weather.sat']
-
-/** 风向映射 */
 const WIND_DIR_MAP = {
   '北风': 'weather.north',
   '东北风': 'weather.northeast',
@@ -59,24 +41,25 @@ const WIND_DIR_MAP = {
   '无风': 'weather.calm',
 }
 
-/** 获取星期几（带国际化） */
 function getWeekDay(dateStr) {
-  const dayIndex = new Date(dateStr).getDay()
-  return t(WEEK_DAYS[dayIndex])
+  return t(WEEK_DAYS[new Date(dateStr).getDay()])
 }
 
-/** 获取风向翻译 */
+function getShortDate(dateStr) {
+  const parts = String(dateStr || '').split('-')
+  return parts.length === 3 ? `${parts[1]}/${parts[2]}` : ''
+}
+
 function getWindDir(dir) {
   const key = WIND_DIR_MAP[dir]
   return key ? t(key) : dir
 }
 
-/** 获取天气 Emoji */
-function getWeatherEmoji(icon) {
-  return WEATHER_ICONS[icon] || '🌈'
+function getWeatherIcon(icon) {
+  const name = WEATHER_ICONS[String(icon)] || 'cloudy'
+  return `/static/icons/weather/${name}.svg`
 }
 
-/** 加载天气数据 */
 async function loadWeather() {
   loading.value = true
   hasError.value = false
@@ -98,162 +81,296 @@ onMounted(loadWeather)
 </script>
 
 <template>
-  <view class="weather">
-    <!-- 加载状态 -->
-    <view v-if="loading" class="weather__loading">
-      <text class="weather__loading-text">{{ t('common.loading') }}</text>
+  <AppCard class="weather-card">
+    <view class="weather-card__header">
+      <view>
+        <text class="weather-card__eyebrow">TODAY OUTDOORS</text>
+        <text class="weather-card__title">{{ t('home.todayTrip') }}</text>
+      </view>
+      <view class="weather-card__location">
+        <text class="weather-card__location-dot" />
+        <text class="weather-card__location-text">{{ t('weather.location') }}</text>
+      </view>
     </view>
 
-    <!-- 加载失败 -->
-    <view v-else-if="hasError" class="weather__error">
-      <text class="weather__error-text">{{ t('common.loadFailed') }}</text>
-      <text class="weather__retry" @tap="loadWeather">{{ t('common.retry') }}</text>
+    <view v-if="loading" class="weather-card__status">
+      <text class="weather-card__status-text">{{ t('common.loading') }}</text>
     </view>
 
-    <!-- 天气内容 -->
-    <view v-else-if="weather" class="weather__content">
-      <!-- 实时天气 -->
-      <view class="weather__now">
-        <view class="weather__now-left">
-          <text class="weather__icon-big">{{ getWeatherEmoji(weather.icon) }}</text>
-          <view class="weather__info">
-            <text class="weather__temp">{{ weather.temp }}°C</text>
-          </view>
+    <view v-else-if="hasError" class="weather-card__status">
+      <text class="weather-card__status-text">{{ t('common.loadFailed') }}</text>
+      <text class="weather-card__retry" @tap="loadWeather">{{ t('common.retry') }}</text>
+    </view>
+
+    <view v-else-if="weather">
+      <view class="weather-card__current">
+        <view class="weather-card__icon-wrap">
+          <image class="weather-card__icon" :src="getWeatherIcon(weather.icon)" mode="aspectFit" />
         </view>
-        <view class="weather__now-right">
-          <text class="weather__scenic">{{ t('weather.location') }}</text>
-          <text class="weather__detail">{{ getWindDir(weather.windDir) }} {{ weather.windScale }}{{ t('weather.level') }} · {{ t('weather.humidity') }} {{ weather.humidity }}%</text>
+        <view class="weather-card__temperature">
+          <text class="weather-card__temp">{{ weather.temp }}°</text>
+          <text class="weather-card__condition">{{ weather.text }}</text>
+        </view>
+        <view class="weather-card__feels">
+          <text class="weather-card__feels-label">{{ t('home.feelsLike') }}</text>
+          <text class="weather-card__feels-value">{{ weather.feelsLike }}°C</text>
         </view>
       </view>
 
-      <!-- 未来3天预报 -->
-      <view v-if="forecast.length > 0" class="weather__forecast">
+      <view class="weather-card__metrics">
+        <view class="weather-card__metric">
+          <text class="weather-card__metric-label">{{ t('weather.humidity') }}</text>
+          <text class="weather-card__metric-value">{{ weather.humidity }}%</text>
+        </view>
+        <view class="weather-card__metric">
+          <text class="weather-card__metric-label">{{ t('home.wind') }}</text>
+          <text class="weather-card__metric-value">{{ getWindDir(weather.windDir) }} {{ weather.windScale }}{{ t('weather.level') }}</text>
+        </view>
+        <view class="weather-card__metric">
+          <text class="weather-card__metric-label">{{ t('home.suggestedDuration') }}</text>
+          <text class="weather-card__metric-value">4–6 {{ t('home.hours') }}</text>
+        </view>
+      </view>
+
+      <view v-if="forecast.length > 0" class="weather-card__forecast">
         <view
           v-for="day in forecast"
           :key="day.date"
-          class="weather__day"
+          class="weather-card__day"
         >
-          <text class="weather__day-name">{{ getWeekDay(day.date) }}</text>
-          <text class="weather__day-icon">{{ getWeatherEmoji(day.icon) }}</text>
-          <text class="weather__day-temp">{{ day.tempMin }}/{{ day.tempMax }}°C</text>
+          <text class="weather-card__day-name">{{ getWeekDay(day.date) }}</text>
+          <image class="weather-card__day-icon" :src="getWeatherIcon(day.icon)" mode="aspectFit" />
+          <text class="weather-card__day-temp">{{ day.tempMin }}° / {{ day.tempMax }}°</text>
+          <text class="weather-card__day-date">{{ getShortDate(day.date) }}</text>
         </view>
       </view>
     </view>
-  </view>
+  </AppCard>
 </template>
 
 <style lang="scss" scoped>
 @import '@/uni.scss';
 
-.weather {
-  margin: 20rpx 24rpx;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  border-radius: 20rpx;
-  padding: 24rpx;
-  box-shadow: 0 4rpx 20rpx rgba(102, 126, 234, 0.3);
-  overflow: hidden;
+.weather-card {
+  margin: 32rpx 24rpx 0;
+  padding: 32rpx;
+  border-radius: 32rpx;
+  background-color: $outdoor-card;
+  box-shadow: 0 12rpx 36rpx rgba(47, 107, 85, 0.07);
+  font-family: $outdoor-font;
+  color: $outdoor-ink;
 
-  &__loading,
-  &__error {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    height: 120rpx;
-  }
-
-  &__loading-text,
-  &__error-text {
-    font-size: 26rpx;
-    color: rgba(255, 255, 255, 0.8);
-  }
-
-  &__retry {
-    margin-left: 16rpx;
-    font-size: 26rpx;
-    color: #fff;
-    text-decoration: underline;
-  }
-
-  &__content {
-    display: flex;
-    flex-direction: column;
-  }
-
-  &__now {
+  &__header {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding-bottom: 20rpx;
-    border-bottom: 2rpx solid rgba(255, 255, 255, 0.2);
+    gap: 24rpx;
+    margin-bottom: 32rpx;
   }
 
-  &__now-left {
+  &__eyebrow {
+    display: block;
+    font-size: 18rpx;
+    font-weight: 600;
+    letter-spacing: 3rpx;
+    line-height: 1.5em;
+    color: $outdoor-secondary;
+  }
+
+  &__title {
+    display: block;
+    margin-top: 4rpx;
+    font-size: 34rpx;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  &__location {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 8rpx;
+    max-width: 260rpx;
+    padding: 12rpx 18rpx;
+    border-radius: 999rpx;
+    background-color: $outdoor-bg;
+  }
+
+  &__location-dot {
+    width: 10rpx;
+    height: 10rpx;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background-color: $outdoor-primary;
+  }
+
+  &__location-text {
+    overflow: hidden;
+    font-size: 20rpx;
+    font-weight: 500;
+    line-height: 1.5em;
+    color: $outdoor-text;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__status {
     display: flex;
     align-items: center;
-    gap: 16rpx;
+    justify-content: center;
+    min-height: 200rpx;
+    padding: 24rpx;
   }
 
-  &__icon-big {
-    font-size: 64rpx;
+  &__status-text {
+    font-size: 24rpx;
+    line-height: 1.5em;
+    color: $outdoor-muted;
   }
 
-  &__info {
+  &__retry {
+    margin-left: 20rpx;
+    padding: 12rpx;
+    font-size: 24rpx;
+    font-weight: 600;
+    color: $outdoor-cta;
+  }
+
+  &__current {
     display: flex;
+    align-items: center;
+    gap: 24rpx;
+  }
+
+  &__icon-wrap {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 112rpx;
+    height: 112rpx;
+    border-radius: 32rpx;
+    background-color: rgba(111, 147, 168, 0.13);
+  }
+
+  &__icon {
+    width: 64rpx;
+    height: 64rpx;
+  }
+
+  &__temperature {
+    display: flex;
+    flex: 1;
     flex-direction: column;
   }
 
   &__temp {
-    font-size: 48rpx;
-    font-weight: 700;
-    color: #ffffff;
-    line-height: 1.2;
+    font-size: 64rpx;
+    font-weight: 600;
+    letter-spacing: -2rpx;
+    line-height: 1.1;
   }
 
-  &__now-right {
+  &__condition {
+    margin-top: 4rpx;
+    font-size: 24rpx;
+    font-weight: 500;
+    line-height: 1.5em;
+    color: $outdoor-text;
+  }
+
+  &__feels {
     display: flex;
     flex-direction: column;
     align-items: flex-end;
   }
 
-  &__scenic {
-    font-size: 28rpx;
-    font-weight: 600;
-    color: #ffffff;
+  &__feels-label {
+    font-size: 20rpx;
+    line-height: 1.5em;
+    color: $outdoor-muted;
   }
 
-  &__detail {
-    font-size: 22rpx;
-    color: rgba(255, 255, 255, 0.75);
+  &__feels-value {
     margin-top: 4rpx;
-    text-align: right;
+    font-size: 30rpx;
+    font-weight: 600;
+    line-height: 1.4;
+    color: $outdoor-primary;
+  }
+
+  &__metrics {
+    display: flex;
+    gap: 16rpx;
+    margin-top: 32rpx;
+  }
+
+  &__metric {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    padding: 20rpx;
+    border-radius: 24rpx;
+    background-color: $outdoor-bg;
+  }
+
+  &__metric-label {
+    font-size: 20rpx;
+    line-height: 1.5em;
+    color: $outdoor-muted;
+  }
+
+  &__metric-value {
+    margin-top: 8rpx;
+    font-size: 24rpx;
+    font-weight: 600;
+    line-height: 1.5em;
+    color: $outdoor-ink;
   }
 
   &__forecast {
     display: flex;
-    justify-content: space-around;
-    padding-top: 20rpx;
+    margin-top: 32rpx;
+    padding: 24rpx 16rpx;
+    border-radius: 24rpx;
+    background-color: rgba(232, 223, 208, 0.38);
   }
 
   &__day {
     display: flex;
+    flex: 1;
     flex-direction: column;
     align-items: center;
-    gap: 8rpx;
+    min-width: 0;
   }
 
   &__day-name {
-    font-size: 24rpx;
-    color: rgba(255, 255, 255, 0.8);
+    font-size: 22rpx;
+    font-weight: 500;
+    line-height: 1.5em;
+    color: $outdoor-text;
   }
 
   &__day-icon {
-    font-size: 36rpx;
+    width: 40rpx;
+    height: 40rpx;
+    margin-top: 12rpx;
   }
 
   &__day-temp {
-    font-size: 24rpx;
-    color: #ffffff;
-    font-weight: 500;
+    margin-top: 8rpx;
+    font-size: 22rpx;
+    font-weight: 600;
+    line-height: 1.5em;
+    white-space: nowrap;
+  }
+
+  &__day-date {
+    margin-top: 4rpx;
+    font-size: 18rpx;
+    line-height: 1.5em;
+    color: $outdoor-muted;
   }
 }
 </style>

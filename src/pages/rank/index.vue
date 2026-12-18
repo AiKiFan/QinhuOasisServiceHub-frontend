@@ -7,6 +7,7 @@ import { ref, onMounted } from 'vue'
 import { getRestaurantRank } from '@/api/restaurant'
 import { t } from '@/utils/i18n'
 import TabBar from '@/components/TabBar/index.vue'
+import AppNavBar from '@/components/AppNavBar/index.vue'
 import SafeImage from '@/components/SafeImage/index.vue'
 
 /** 排行榜数据列表 */
@@ -71,6 +72,7 @@ onMounted(() => {
 
 <template>
   <view class="rank-page">
+    <AppNavBar :title="t('page.rank.title')" :show-back="false" />
     <!-- 页面头部横幅 -->
     <view class="rank-header">
       <text class="rank-header__title">{{ t('rank.title') }}</text>
@@ -144,8 +146,10 @@ onMounted(() => {
 .rank-page {
   min-height: 100vh;
   background-color: $color-bg-page;
-  /* 120rpx = TabBar 高度 + 安全区，避免卡片被遮挡 */
-  padding-bottom: 120rpx;
+  /* 预留 TabBar 与底部安全区，避免卡片被遮挡 */
+  padding-bottom: $space-tab-bar;
+  padding-bottom: calc(#{$space-tab-bar} + constant(safe-area-inset-bottom));
+  padding-bottom: calc(#{$space-tab-bar} + env(safe-area-inset-bottom));
 }
 
 /* ── 头部横幅 ── */

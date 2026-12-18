@@ -9,6 +9,7 @@ import { searchRestaurants, searchInterpreters } from '@/api/search'
 import { searchScenicSpots } from '@/api/scenic'
 import { getLanguage, t } from '@/utils/i18n'
 import TabBar from '@/components/TabBar/index.vue'
+import AppNavBar from '@/components/AppNavBar/index.vue'
 import SafeImage from '@/components/SafeImage/index.vue'
 
 /** 搜索类型 */
@@ -329,6 +330,7 @@ onMounted(() => {
 
 <template>
   <view class="search-page">
+    <AppNavBar :title="t('page.search.title')" :show-back="false" />
     <!-- 搜索类型筛选 -->
     <view class="type-filter-wrapper">
       <scroll-view class="type-filter" scroll-x enable-flex scroll-with-animation>
@@ -497,7 +499,9 @@ onMounted(() => {
 .search-page {
   min-height: 100vh;
   background-color: $color-bg-page;
-  padding-bottom: 120rpx;
+  padding-bottom: $space-tab-bar;
+  padding-bottom: calc(#{$space-tab-bar} + constant(safe-area-inset-bottom));
+  padding-bottom: calc(#{$space-tab-bar} + env(safe-area-inset-bottom));
 }
 
 /* ── 类型筛选 ── */

@@ -5,6 +5,7 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import TabBar from '@/components/TabBar/index.vue'
+import AppNavBar from '@/components/AppNavBar/index.vue'
 import { isLoggedIn, getUser, saveUser, logout, isAdmin as checkIsAdmin } from '@/utils/auth'
 import { getMyProfile } from '@/api/user'
 import { getMyProfile as getInterpreterProfile } from '@/api/interpreter'
@@ -223,6 +224,7 @@ onShow(() => {
 
 <template>
   <view class="profile-page" :data-lang="currentLang">
+    <AppNavBar :title="t('page.profile.title')" :show-back="false" />
     <!-- ── 未登录视图 ── -->
     <view v-if="!loggedIn" class="profile-guest">
       <text class="profile-guest__icon">👤</text>
@@ -439,7 +441,9 @@ onShow(() => {
 .profile-page {
   min-height: 100vh;
   background-color: $color-bg-page;
-  padding-bottom: 120rpx;
+  padding-bottom: $space-tab-bar;
+  padding-bottom: calc(#{$space-tab-bar} + constant(safe-area-inset-bottom));
+  padding-bottom: calc(#{$space-tab-bar} + env(safe-area-inset-bottom));
 }
 
 /* ── 未登录 ── */

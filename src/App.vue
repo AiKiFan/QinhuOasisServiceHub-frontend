@@ -65,11 +65,38 @@ onBeforeUnmount(() => {
 
 page {
   background-color: $color-bg-page;
-  font-family: -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  color: $color-text-primary;
+  font-family: $outdoor-font;
+  line-height: 1.5;
 }
 
-/* H5 瀵艰埅鏍忔爣棰樺瓧浣撶缉灏?*/
-uni-page-head .uni-page-head__title {
-  font-size: 14px !important;
+button,
+input,
+textarea {
+  font-family: $outdoor-font;
 }
+
+/* #ifdef H5 */
+uni-page-head {
+  background-color: $color-bg-page !important;
+}
+
+uni-page-head .uni-page-head__title {
+  color: $color-text-primary !important;
+  font-size: 16px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+/* #endif */
 </style>

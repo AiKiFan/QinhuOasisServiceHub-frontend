@@ -9,6 +9,7 @@ import { getAllFavorites, removeFavorite } from '@/api/favorites'
 import { t } from '@/utils/i18n'
 import { isLoggedIn } from '@/utils/auth'
 import TabBar from '@/components/TabBar/index.vue'
+import AppNavBar from '@/components/AppNavBar/index.vue'
 import SafeImage from '@/components/SafeImage/index.vue'
 
 /** 收藏类型筛选 */
@@ -125,6 +126,7 @@ onMounted(() => {
 
 <template>
  <view class="favorites-page">
+ <AppNavBar :title="t('page.favorites.title')" :show-back="false" />
  <!-- 筛选标签 -->
  <view class="filter-tabs-wrapper">
  <scroll-view class="filter-tabs" scroll-x enable-flex scroll-with-animation>
@@ -277,7 +279,9 @@ onMounted(() => {
 .favorites-page {
  min-height: 100vh;
  background-color: $color-bg-page;
- padding-bottom: 120rpx;
+ padding-bottom: $space-tab-bar;
+ padding-bottom: calc(#{$space-tab-bar} + constant(safe-area-inset-bottom));
+ padding-bottom: calc(#{$space-tab-bar} + env(safe-area-inset-bottom));
 }
 
 /* ── 筛选标签 ── */
