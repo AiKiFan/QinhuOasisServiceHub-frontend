@@ -6,6 +6,7 @@
 import { ref, onMounted } from 'vue'
 import TabBar from '@/components/TabBar/index.vue'
 import AppNavBar from '@/components/AppNavBar/index.vue'
+import AppButton from '@/components/AppButton/index.vue'
 import { isLoggedIn, getUser, saveUser, logout, isAdmin as checkIsAdmin } from '@/utils/auth'
 import { getMyProfile } from '@/api/user'
 import { getMyProfile as getInterpreterProfile } from '@/api/interpreter'
@@ -20,9 +21,9 @@ const isAdmin = ref(false)
 const showLogoutConfirm = ref(false)
 
 const ROLE_COLORS = {
-  0: '#E8956D',
-  1: '#5C6BC0',
-  2: '#D65C4C',
+  0: '#2F6B55',
+  1: '#6F93A8',
+  2: '#20332B',
 }
 
 function getRoleLabels() {
@@ -227,11 +228,11 @@ onShow(() => {
     <AppNavBar :title="t('page.profile.title')" :show-back="false" />
     <!-- ── 未登录视图 ── -->
     <view v-if="!loggedIn" class="profile-guest">
-      <text class="profile-guest__icon">👤</text>
+      <view class="profile-guest__mark"><text>沁</text></view>
       <text class="profile-guest__tip">{{ t('profile.guestTip') }}</text>
-      <button class="profile-guest__login-btn" @tap="goLogin">{{ t('auth.login') }}</button>
-      <button class="profile-guest__register-btn" @tap="goRegister">{{ t('auth.register') }}</button>
-      <button class="profile-guest__lang-btn" @tap="switchLang">🌐 {{ t('profile.switchLang') }}</button>
+      <AppButton class="profile-guest__login-btn" block pill @tap="goLogin">{{ t('auth.login') }}</AppButton>
+      <AppButton class="profile-guest__register-btn" variant="secondary" block pill @tap="goRegister">{{ t('auth.register') }}</AppButton>
+      <AppButton class="profile-guest__lang-btn" variant="ghost" block pill @tap="switchLang">{{ t('profile.switchLang') }}</AppButton>
     </view>
 
     <!-- ── 已登录视图 ── -->
@@ -251,24 +252,26 @@ onShow(() => {
             </text>
           </view>
         </view>
-        <text class="profile-hero__name">
-          {{ userInfo ? (userInfo.nickname || userInfo.username) : '' }}
-        </text>
-        <view
-          v-if="userInfo"
-          class="profile-hero__role"
-          :style="{ backgroundColor: ROLE_COLORS[userInfo.role] ?? ROLE_COLORS[0] }"
-        >
-          <text class="profile-hero__role-text">
-            {{ getRoleLabels()[userInfo.role] ?? t('profile.role.guest') }}
+        <view class="profile-hero__identity">
+          <text class="profile-hero__name">
+            {{ userInfo ? (userInfo.nickname || userInfo.username) : '' }}
           </text>
+          <view
+            v-if="userInfo"
+            class="profile-hero__role"
+            :style="{ backgroundColor: ROLE_COLORS[userInfo.role] ?? ROLE_COLORS[0] }"
+          >
+            <text class="profile-hero__role-text">
+              {{ getRoleLabels()[userInfo.role] ?? t('profile.role.guest') }}
+            </text>
+          </view>
         </view>
       </view>
 
       <!-- 编辑资料按钮 -->
       <view class="edit-profile-btn-wrap">
         <view class="edit-profile-btn" @tap="goEditProfile">
-          <text class="edit-profile-btn__icon">✏️</text>
+          <text class="edit-profile-btn__icon">编</text>
           <text class="edit-profile-btn__text">{{ t('profile.edit.title') }}</text>
         </view>
       </view>
@@ -299,56 +302,56 @@ onShow(() => {
 
         <!-- 我的订单 -->
         <view class="menu-item" @tap="goMyOrders">
-          <text class="menu-item__icon">📋</text>
+          <text class="menu-item__icon">订</text>
           <text class="menu-item__text">{{ t('profile.myOrders') }}</text>
           <text class="menu-item__arrow">›</text>
         </view>
 
         <!-- 我的攻略 -->
         <view class="menu-item" @tap="goMyGuides">
-          <text class="menu-item__icon">🗺️</text>
+          <text class="menu-item__icon">游</text>
           <text class="menu-item__text">{{ t('profile.myGuides') }}</text>
           <text class="menu-item__arrow">›</text>
         </view>
 
         <!-- 接单管理（仅译员可见） -->
         <view v-if="userInfo && userInfo.role === 1" class="menu-item" @tap="goReceivedOrders">
-          <text class="menu-item__icon">🎯</text>
+          <text class="menu-item__icon">接</text>
           <text class="menu-item__text">{{ t('page.ordersReceived.title') }}</text>
           <text class="menu-item__arrow">›</text>
         </view>
 
         <!-- 申请成为译员 -->
         <view class="menu-item" @tap="goApplyInterpreter">
-          <text class="menu-item__icon">📝</text>
+          <text class="menu-item__icon">译</text>
           <text class="menu-item__text">{{ t('profile.applyInterpreter') }}</text>
           <text class="menu-item__arrow">›</text>
         </view>
 
         <!-- 投诉建议 -->
         <view class="menu-item" @tap="goFeedback">
-          <text class="menu-item__icon">📣</text>
+          <text class="menu-item__icon">诉</text>
           <text class="menu-item__text">{{ t('feedback.submit.title') }}</text>
           <text class="menu-item__arrow">›</text>
         </view>
 
         <!-- 我的投诉建议 -->
         <view class="menu-item" @tap="goMyFeedback">
-          <text class="menu-item__icon">📋</text>
+          <text class="menu-item__icon">复</text>
           <text class="menu-item__text">{{ t('feedback.view.title') }}</text>
           <text class="menu-item__arrow">›</text>
         </view>
 
         <!-- 账户安全（所有角色可见：改密 / 换绑手机号） -->
         <view class="menu-item" @tap="goAccountSecurity">
-          <text class="menu-item__icon">🔒</text>
+          <text class="menu-item__icon">安</text>
           <text class="menu-item__text">{{ t('profile.accountSecurity') }}</text>
           <text class="menu-item__arrow">›</text>
         </view>
 
         <!-- 语言切换（关键功能：英语全界面切换） -->
         <view class="menu-item menu-item--last" @tap="handleToggleLanguage">
-          <text class="menu-item__icon">🌐</text>
+          <text class="menu-item__icon">文</text>
           <text class="menu-item__text">
             {{ currentLang === 'zh-CN' ? t('profile.switchLang') : t('profile.switchLangBack') }}
           </text>
@@ -363,33 +366,31 @@ onShow(() => {
         <text class="menu-section-title">{{ t('profile.adminPanel') }}</text>
 
         <view class="menu-item" @tap="goAdminReview">
-          <text class="menu-item__icon">📝</text>
+          <text class="menu-item__icon">审</text>
           <text class="menu-item__text">{{ t('profile.adminReview') }}</text>
           <text class="menu-item__arrow">›</text>
         </view>
 
         <view class="menu-item" @tap="goAdminGuides">
-          <text class="menu-item__icon">🗺️</text>
+          <text class="menu-item__icon">游</text>
           <text class="menu-item__text">{{ t('profile.adminGuides') }}</text>
           <text class="menu-item__arrow">›</text>
         </view>
 
         <view class="menu-item" @tap="goAdminRestaurant">
-          <view class="menu-item__icon-img">
-            <image src="/static/icons/restaurant.svg" mode="aspectFit" class="menu-item__svg-icon" />
-          </view>
+          <text class="menu-item__icon">餐</text>
           <text class="menu-item__text">{{ t('profile.adminRestaurant') }}</text>
           <text class="menu-item__arrow">›</text>
         </view>
 
         <view class="menu-item" @tap="goAdminScenic">
-          <text class="menu-item__icon">⛰️</text>
+          <text class="menu-item__icon">景</text>
           <text class="menu-item__text">{{ t('profile.adminScenic') }}</text>
           <text class="menu-item__arrow">›</text>
         </view>
 
         <view class="menu-item menu-item--last" @tap="goAdminFeedback">
-          <text class="menu-item__icon">💬</text>
+          <text class="menu-item__icon">诉</text>
           <text class="menu-item__text">{{ t('profile.adminFeedback') }}</text>
           <text class="menu-item__arrow">›</text>
         </view>
@@ -435,369 +436,4 @@ onShow(() => {
   </view>
 </template>
 
-<style lang="scss" scoped>
-@import '@/uni.scss';
-
-.profile-page {
-  min-height: 100vh;
-  background-color: $color-bg-page;
-  padding-bottom: $space-tab-bar;
-  padding-bottom: calc(#{$space-tab-bar} + constant(safe-area-inset-bottom));
-  padding-bottom: calc(#{$space-tab-bar} + env(safe-area-inset-bottom));
-}
-
-/* ── 未登录 ── */
-.profile-guest {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding-top: 160rpx;
-
-  &__icon {
-    font-size: 120rpx;
-    line-height: 1;
-    margin-bottom: 32rpx;
-  }
-
-  &__tip {
-    font-size: 28rpx;
-    color: $color-text-hint;
-    margin-bottom: 48rpx;
-  }
-
-  &__login-btn {
-    width: 480rpx;
-    height: 88rpx;
-    background: linear-gradient(135deg, $color-primary 0%, #D4784E 100%);
-    color: #ffffff;
-    font-size: 32rpx;
-    font-weight: 600;
-    border-radius: 44rpx;
-    border: none;
-    margin-bottom: 24rpx;
-  }
-
-  &__register-btn {
-    width: 480rpx;
-    height: 88rpx;
-    background-color: $color-bg-card;
-    color: $color-primary;
-    font-size: 32rpx;
-    font-weight: 600;
-    border-radius: 44rpx;
-    border: 2rpx solid $color-primary;
-  }
-
-  &__lang-btn {
-    width: 480rpx;
-    height: 88rpx;
-    background-color: $color-bg-card;
-    color: $color-primary;
-    font-size: 30rpx;
-    font-weight: 600;
-    border-radius: 44rpx;
-    border: 2rpx solid $color-primary;
-    margin-top: 24rpx;
-    letter-spacing: 2rpx;
-  }
-}
-
-/* ── 已登录 ── */
-.profile-user {
-  padding: 0 32rpx;
-}
-
-.profile-hero {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 64rpx 0 48rpx;
-
-  &__avatar-wrap {
-    width: 144rpx;
-    height: 144rpx;
-    border-radius: 50%;
-    overflow: hidden;
-    margin-bottom: 24rpx;
-    border: 4rpx solid $color-primary-light;
-  }
-
-  &__avatar {
-    width: 100%;
-    height: 100%;
-  }
-
-  &__avatar-placeholder {
-    width: 100%;
-    height: 100%;
-    background: linear-gradient(135deg, $color-primary 0%, #D4784E 100%);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  &__avatar-text {
-    font-size: 56rpx;
-    font-weight: 700;
-    color: #ffffff;
-  }
-
-  &__name {
-    font-size: 40rpx;
-    font-weight: 700;
-    color: $color-text-primary;
-    margin-bottom: 16rpx;
-  }
-
-  &__role {
-    padding: 6rpx 20rpx;
-    border-radius: 20rpx;
-  }
-
-  &__role-text {
-    font-size: 22rpx;
-    color: #ffffff;
-    font-weight: 500;
-  }
-}
-
-/* ── 编辑资料按钮 ── */
-.edit-profile-btn-wrap {
-  margin-bottom: 24rpx;
-}
-
-.edit-profile-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12rpx;
-  padding: 24rpx 0;
-  background-color: $color-bg-card;
-  border-radius: 20rpx;
-  box-shadow: 0 2rpx 16rpx rgba(232, 149, 109, 0.08);
-
-  &__icon {
-    font-size: 32rpx;
-  }
-
-  &__text {
-    font-size: 28rpx;
-    color: $color-primary;
-    font-weight: 500;
-  }
-}
-
-/* ── 信息列表卡 ── */
-.profile-info-card {
-  background-color: $color-bg-card;
-  border-radius: 20rpx;
-  padding: 0 32rpx;
-  box-shadow: 0 2rpx 16rpx rgba(232, 149, 109, 0.08);
-  margin-bottom: 32rpx;
-}
-
-.profile-info-item {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  height: 96rpx;
-  border-bottom: 2rpx solid $color-divider;
-
-  &--last {
-    border-bottom: none;
-  }
-
-  &__label {
-    font-size: 28rpx;
-    color: $color-text-secondary;
-  }
-
-  &__value {
-    font-size: 28rpx;
-    color: $color-text-primary;
-  }
-}
-
-/* ── 功能菜单 ── */
-.profile-menu-card {
-  background-color: $color-bg-card;
-  border-radius: 20rpx;
-  padding: 0 32rpx;
-  box-shadow: 0 2rpx 16rpx rgba(232, 149, 109, 0.08);
-  margin-bottom: 32rpx;
-}
-
-.menu-section-title {
-  display: block;
-  font-size: 24rpx;
-  color: $color-text-hint;
-  padding: 24rpx 0 16rpx;
-  font-weight: 500;
-}
-
-.menu-item {
-  display: flex;
-  align-items: center;
-  padding: 28rpx 0;
-  border-bottom: 2rpx solid $color-divider;
-
-  &--last {
-    border-bottom: none;
-  }
-
-  &__icon {
-    font-size: 36rpx;
-    margin-right: 20rpx;
-    line-height: 1;
-    display: inline-flex;
-    align-items: center;
-  }
-
-  &__icon-img {
-    width: 44rpx;
-    height: 44rpx;
-    margin-right: 20rpx;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-  }
-
-  &__svg-icon {
-    width: 36rpx;
-    height: 36rpx;
-  }
-
-  &__text {
-    flex: 1;
-    font-size: 28rpx;
-    color: $color-text-primary;
-  }
-
-  &__arrow {
-    font-size: 32rpx;
-    color: $color-text-hint;
-  }
-}
-
-.language-badge {
-  padding: 4rpx 12rpx;
-  background-color: $color-primary;
-  border-radius: 16rpx;
-  margin-right: 12rpx;
-
-  &__text {
-    font-size: 20rpx;
-    color: #ffffff;
-    font-weight: 600;
-  }
-}
-
-/* ── 订单统计卡片 ── */
-.order-stats-card {
-  display: flex;
-  align-items: center;
-  justify-content: space-around;
-  padding: 32rpx 0;
-  margin: 24rpx -32rpx;
-  background: linear-gradient(135deg, #FFF3E0 0%, #FFE0B2 100%);
-  border-radius: 16rpx;
-}
-
-.order-stat-item {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8rpx;
-
-  &__value {
-    font-size: 40rpx;
-    font-weight: 700;
-    color: $color-primary;
-  }
-
-  &__label {
-    font-size: 22rpx;
-    color: $color-text-secondary;
-  }
-}
-
-.order-stat-divider {
-  width: 2rpx;
-  height: 60rpx;
-  background-color: $color-divider;
-}
-
-/* ── 登出按钮 ── */
-.profile-logout-btn {
-  width: 100%;
-  height: 88rpx;
-  background-color: $color-bg-card;
-  color: #E05252;
-  font-size: 30rpx;
-  border-radius: 20rpx;
-  border: none;
-  box-shadow: 0 2rpx 16rpx rgba(232, 149, 109, 0.08);
-  margin-bottom: 32rpx;
-}
-
-/* ── 自定义确认弹窗 ── */
-.confirm-mask {
-  position: fixed;
-  top: 0; left: 0; right: 0; bottom: 0;
-  background-color: rgba(0, 0, 0, 0.4);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 999;
-}
-
-.confirm-dialog {
-  width: 560rpx;
-  background-color: $color-bg-card;
-  border-radius: 24rpx;
-  overflow: hidden;
-
-  &__title {
-    display: block;
-    text-align: center;
-    font-size: 32rpx;
-    font-weight: 600;
-    color: $color-text-primary;
-    padding: 48rpx 40rpx 16rpx;
-  }
-
-  &__content {
-    display: block;
-    text-align: center;
-    font-size: 26rpx;
-    color: $color-text-secondary;
-    padding: 0 40rpx 48rpx;
-    line-height: 1.6;
-  }
-
-  &__actions {
-    display: flex;
-    border-top: 2rpx solid $color-divider;
-  }
-
-  &__btn {
-    flex: 1;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    height: 96rpx;
-    font-size: 30rpx;
-
-    &--cancel {
-      color: $color-text-secondary;
-      border-right: 2rpx solid $color-divider;
-    }
-
-    &--confirm {
-      color: #E05252;
-      font-weight: 600;
-    }
-  }
-}
-</style>
+<style lang="scss" scoped src="./outdoor.scss" />

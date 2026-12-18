@@ -1,0 +1,400 @@
+@import '@/uni.scss';
+
+.search-page {
+  min-height: 100vh;
+  padding-bottom: $space-tab-bar;
+  padding-bottom: calc(#{$space-tab-bar} + constant(safe-area-inset-bottom));
+  padding-bottom: calc(#{$space-tab-bar} + env(safe-area-inset-bottom));
+  background-color: $outdoor-bg;
+  color: $outdoor-ink;
+  font-family: $outdoor-font;
+}
+
+.type-filter-wrapper {
+  padding: 16rpx 24rpx 0;
+}
+
+.type-filter {
+  display: flex;
+  padding: 0;
+  white-space: nowrap;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.type-item {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  margin-right: 12rpx;
+  padding: 16rpx 28rpx;
+  border-radius: $radius-pill;
+  transition: color $duration-fast ease, background-color $duration-fast ease;
+
+  &__text {
+    color: $outdoor-text;
+    font-size: 26rpx;
+    line-height: 1.5;
+    white-space: nowrap;
+  }
+
+  &--active {
+    background-color: $color-primary-light;
+
+    .type-item__text {
+      color: $outdoor-primary;
+      font-weight: 600;
+    }
+  }
+}
+
+.search-bar {
+  padding: 24rpx;
+
+  &__input-wrap {
+    display: flex;
+    align-items: center;
+    gap: 16rpx;
+    padding: 0 28rpx;
+    border: 1rpx solid rgba(47, 107, 85, 0.05);
+    border-radius: $radius-pill;
+    background-color: $outdoor-card;
+    box-shadow: $shadow-card;
+  }
+
+  &__icon {
+    flex-shrink: 0;
+    width: 32rpx;
+    height: 32rpx;
+  }
+
+  &__input {
+    flex: 1;
+    min-width: 0;
+    height: 88rpx;
+    color: $outdoor-ink;
+    font-size: 28rpx;
+  }
+
+  &__clear {
+    flex-shrink: 0;
+    padding: 16rpx 0 16rpx 16rpx;
+    color: $outdoor-muted;
+    font-size: 28rpx;
+  }
+}
+
+.search-placeholder {
+  color: $outdoor-muted;
+}
+
+.suggestions-section {
+  overflow: hidden;
+  margin: 0 24rpx 24rpx;
+  border-radius: $radius-card;
+  background-color: $outdoor-card;
+  box-shadow: $shadow-card;
+}
+
+.suggestion-item {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  min-height: 96rpx;
+  padding: 0 32rpx;
+  border-bottom: 1rpx solid $color-divider;
+
+  &:last-child {
+    border-bottom: 0;
+  }
+
+  &__icon {
+    color: $outdoor-primary;
+    font-size: 26rpx;
+  }
+
+  &__text {
+    color: $outdoor-ink;
+    font-size: 26rpx;
+  }
+}
+
+.status,
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 64rpx 24rpx 0;
+  padding: 64rpx 32rpx;
+  border-radius: $radius-card;
+  background-color: $outdoor-card;
+  box-shadow: $shadow-card;
+
+  &__text {
+    color: $outdoor-text;
+    font-size: 28rpx;
+    line-height: 1.5;
+    text-align: center;
+  }
+
+  &__retry-btn {
+    margin-top: 24rpx;
+  }
+}
+
+.hot-section,
+.history-section {
+  margin: 48rpx 24rpx 0;
+  padding: 0 8rpx;
+}
+
+.hot-title,
+.history-title {
+  color: $outdoor-ink;
+  font-size: 30rpx;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.hot-title {
+  display: block;
+  margin-bottom: 24rpx;
+}
+
+.hot-list,
+.history-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16rpx;
+}
+
+.hot-item {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  padding: 16rpx 24rpx;
+  border-radius: $radius-pill;
+  background-color: $outdoor-card;
+  box-shadow: 0 8rpx 24rpx rgba(47, 107, 85, 0.05);
+
+  &__icon {
+    color: $outdoor-primary;
+    font-size: 22rpx;
+  }
+
+  &__text {
+    color: $outdoor-text;
+    font-size: 26rpx;
+    line-height: 1.5;
+  }
+}
+
+.history-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 24rpx;
+}
+
+.history-clear {
+  padding: 8rpx 0 8rpx 16rpx;
+  color: $outdoor-primary;
+  font-size: 24rpx;
+}
+
+.history-item {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  padding: 16rpx 24rpx;
+  border-radius: $radius-pill;
+  background-color: rgba(47, 107, 85, 0.08);
+
+  &__text {
+    color: $outdoor-text;
+    font-size: 26rpx;
+  }
+
+  &__delete {
+    padding-left: 8rpx;
+    color: $outdoor-muted;
+    font-size: 22rpx;
+  }
+}
+
+.result-list {
+  padding: 16rpx 24rpx 0;
+}
+
+.restaurant-card,
+.interpreter-card,
+.scenic-card {
+  display: flex;
+  align-items: center;
+  margin-bottom: 24rpx;
+  padding: 24rpx;
+  border-radius: $radius-card;
+  background-color: $outdoor-card;
+  box-shadow: $shadow-card;
+
+  &__cover {
+    flex-shrink: 0;
+    width: 160rpx;
+    height: 160rpx;
+    margin-right: 24rpx;
+    border-radius: $radius-control;
+    background-color: $outdoor-bg;
+  }
+
+  &__avatar {
+    flex-shrink: 0;
+    width: 112rpx;
+    height: 112rpx;
+    margin-right: 24rpx;
+    border-radius: 50%;
+    background-color: $outdoor-bg;
+  }
+
+  &__info {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    justify-content: center;
+    gap: 12rpx;
+    min-width: 0;
+  }
+
+  &__name {
+    overflow: hidden;
+    color: $outdoor-ink;
+    font-size: 30rpx;
+    font-weight: 600;
+    line-height: 1.4;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__school,
+  &__desc {
+    overflow: hidden;
+    color: $outdoor-muted;
+    font-size: 23rpx;
+    line-height: 1.5;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__meta {
+    display: flex;
+    align-items: center;
+    gap: 16rpx;
+  }
+
+  &__category {
+    padding: 6rpx 14rpx;
+    border-radius: $radius-pill;
+    background-color: $color-primary-light;
+    color: $outdoor-primary;
+    font-size: 21rpx;
+  }
+
+  &__rating {
+    color: #B7862E;
+    font-size: 23rpx;
+  }
+
+  &__price {
+    color: $outdoor-primary;
+    font-size: 24rpx;
+    font-weight: 600;
+  }
+}
+
+.load-more,
+.no-more {
+  display: flex;
+  justify-content: center;
+  padding: 24rpx 0 32rpx;
+
+  &__text {
+    color: $outdoor-muted;
+    font-size: 24rpx;
+  }
+}
+
+.load-more__text {
+  padding: 16rpx 40rpx;
+  border-radius: $radius-pill;
+  background-color: $color-primary-light;
+  color: $outdoor-primary;
+  font-weight: 500;
+}
+
+.confirm-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  padding: 32rpx;
+  background-color: rgba(20, 35, 29, 0.48);
+}
+
+.confirm-dialog {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 560rpx;
+  padding: 40rpx 32rpx 32rpx;
+  border-radius: $radius-card;
+  background-color: $outdoor-card;
+  box-shadow: 0 24rpx 64rpx rgba(20, 35, 29, 0.18);
+
+  &__title {
+    display: block;
+    color: $outdoor-ink;
+    font-size: 34rpx;
+    font-weight: 600;
+    line-height: 1.4;
+    text-align: center;
+  }
+
+  &__content {
+    display: block;
+    padding: 16rpx 0 32rpx;
+    color: $outdoor-text;
+    font-size: 26rpx;
+    line-height: 1.5;
+    text-align: center;
+  }
+
+  &__actions {
+    display: flex;
+    gap: 16rpx;
+  }
+
+  &__btn {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    min-height: 88rpx;
+    border-radius: $radius-pill;
+    font-size: 28rpx;
+
+    &--cancel {
+      background-color: $outdoor-bg;
+      color: $outdoor-text;
+    }
+
+    &--confirm {
+      background-color: rgba(184, 77, 72, 0.1);
+      color: #B84D48;
+      font-weight: 600;
+    }
+  }
+}
