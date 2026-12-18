@@ -77,7 +77,12 @@ onMounted(() => {
   <view class="login-page">
     <!-- 品牌区 -->
     <view class="login-brand">
-      <text class="login-brand__logo">🏯</text>
+      <image
+        class="login-brand__logo"
+        src="/static/icons/brand/qinhu-mark.svg"
+        mode="aspectFit"
+        :aria-label="t('page.login.title')"
+      />
       <text class="login-brand__title">沁湖驿站</text>
       <text class="login-brand__sub">智慧旅游云服务平台</text>
     </view>
@@ -152,9 +157,9 @@ onMounted(() => {
   margin-bottom: 64rpx;
 
   &__logo {
-    font-size: 96rpx;
-    line-height: 1;
-    margin-bottom: 16rpx;
+    width: 112rpx;
+    height: 112rpx;
+    margin-bottom: 24rpx;
   }
 
   &__title {

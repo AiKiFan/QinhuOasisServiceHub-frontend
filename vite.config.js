@@ -8,6 +8,8 @@ export default defineConfig({
   ],
   server: {
     host: '0.0.0.0',
+    port: 3000,
+    strictPort: true,
     proxy: {
       '/api': {
         target: 'http://192.168.18.233:8080',

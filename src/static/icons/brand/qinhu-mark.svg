@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title desc">
+  <title id="title">沁湖驿站</title>
+  <desc id="desc">晴空蓝圆形字母 Q 与荧光湖水组成的旅行品牌图标</desc>
+  <defs>
+    <linearGradient id="background" x1="14" y1="8" x2="114" y2="122" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#28C4F5" />
+      <stop offset="0.48" stop-color="#3284F6" />
+      <stop offset="1" stop-color="#4456D9" />
+    </linearGradient>
+    <linearGradient id="wave" x1="41" y1="59" x2="90" y2="76" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#8CF5D0" />
+      <stop offset="1" stop-color="#42E2EF" />
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="120" height="120" rx="32" fill="url(#background)" />
+  <circle cx="91" cy="32" r="10" fill="#E5F76F" />
+  <path fill="#FFFFFF" d="M64 21a40 40 0 1 0 28 68l12 12 12-12-14-14a40 40 0 0 0-38-54Zm0 21a19 19 0 1 1-14 32l12-12 9 9-9 9a19 19 0 0 1 2-38Z" />
+  <path fill="url(#wave)" d="M42 59c9-6 15 6 24 0s15 6 23 0v13c-8 6-14-6-23 0s-15-6-24 0Z" />
+  <path fill="#DFFF73" d="m91 88 12 12 12-12-6-6-6 6-6-6Z" />
+</svg>
