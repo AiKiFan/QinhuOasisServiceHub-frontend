@@ -109,7 +109,12 @@ onMounted(() => {
 <template>
   <view class="register-page">
     <view class="register-brand">
-      <text class="register-brand__logo">🏯</text>
+      <image
+        class="register-brand__logo"
+        src="/static/icons/brand/qinhu-mountain-mark.svg"
+        mode="aspectFit"
+        :aria-label="t('page.register.title')"
+      />
       <text class="register-brand__title">{{ t('auth.registerTitle') }}</text>
       <text class="register-brand__sub">{{ t('auth.registerSub') }}</text>
     </view>
@@ -247,9 +252,10 @@ onMounted(() => {
   margin-bottom: 48rpx;
 
   &__logo {
-    font-size: 80rpx;
-    line-height: 1;
-    margin-bottom: 12rpx;
+    width: 104rpx;
+    height: 104rpx;
+    margin-bottom: 16rpx;
+    border-radius: 28rpx;
   }
 
   &__title {

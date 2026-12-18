@@ -208,12 +208,7 @@
     height: 96rpx;
     margin: 0 auto 24rpx;
     border-radius: 28rpx;
-    background-color: $color-primary-light;
-    color: $outdoor-primary;
-    font-family: $outdoor-font-display;
-    font-size: 44rpx;
-    font-weight: 600;
-    line-height: 96rpx;
+    box-shadow: 0 8rpx 24rpx rgba(47, 107, 85, 0.12);
   }
 
   &__title {

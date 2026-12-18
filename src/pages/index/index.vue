@@ -17,14 +17,14 @@ const ESSENTIALS = computed(() => {
   currentLang.value
   return [
     {
-      icon: 'P',
+      icon: '/static/icons/home/transport.svg',
       title: t('home.parkingTitle'),
       caption: t('home.parkingCaption'),
       path: '/pages/parking/detail',
       tone: 'green',
     },
     {
-      icon: '索',
+      icon: '/static/icons/home/cable-car.svg',
       title: t('home.cableTitle'),
       caption: t('home.cableCaption'),
       path: '/pages/scenic/list',
@@ -36,11 +36,11 @@ const ESSENTIALS = computed(() => {
 const SERVICES = computed(() => {
   currentLang.value
   return [
-    { icon: '餐', label: t('home.restaurantList'), caption: t('home.foodCaption'), path: '/pages/restaurant/list', tone: 'sand' },
-    { icon: '榜', label: t('home.rankings'), caption: t('home.rankCaption'), path: '/pages/rank/index', tone: 'green' },
-    { icon: '游', label: t('guide.listTitle'), caption: t('home.guideCaption'), path: '/pages/guide/list', tone: 'blue' },
-    { icon: '译', label: t('home.interpreters'), caption: t('home.interpreterCaption'), path: '/pages/interpreter/list', tone: 'green' },
-    { icon: '我', label: t('home.profile'), caption: t('home.profileCaption'), path: '/pages/profile/index', tone: 'sand' },
+    { icon: '/static/icons/profile/restaurant.svg', label: t('home.restaurantList'), caption: t('home.foodCaption'), path: '/pages/restaurant/list', tone: 'sand' },
+    { icon: '/static/icons/home/rank.svg', label: t('home.rankings'), caption: t('home.rankCaption'), path: '/pages/rank/index', tone: 'green' },
+    { icon: '/static/icons/profile/guide.svg', label: t('guide.listTitle'), caption: t('home.guideCaption'), path: '/pages/guide/list', tone: 'blue' },
+    { icon: '/static/icons/profile/interpreter.svg', label: t('home.interpreters'), caption: t('home.interpreterCaption'), path: '/pages/interpreter/list', tone: 'green' },
+    { icon: '/static/icons/tabbar/profile-outdoor.svg', label: t('home.profile'), caption: t('home.profileCaption'), path: '/pages/profile/index', tone: 'sand' },
   ]
 })
 
@@ -82,7 +82,7 @@ onShow(refreshLanguage)
           @tap="goTo(item.path)"
         >
           <view class="essential-card__icon" :class="`essential-card__icon--${item.tone}`">
-            <text>{{ item.icon }}</text>
+            <image class="essential-card__icon-image" :src="item.icon" mode="aspectFit" aria-hidden="true" />
           </view>
           <view class="essential-card__content">
             <text class="essential-card__title">{{ item.title }}</text>
@@ -107,11 +107,11 @@ onShow(refreshLanguage)
         <text class="route-card__title">{{ t('home.halfDayTitle') }}</text>
         <text class="route-card__description">{{ t('home.halfDayDesc') }}</text>
         <view class="route-card__steps">
-          <text class="route-card__step">明月山索道</text>
+          <text class="route-card__step">{{ t('home.routeCable') }}</text>
           <text class="route-card__step-arrow">→</text>
-          <text class="route-card__step">青云栈道</text>
+          <text class="route-card__step">{{ t('home.routeBoardwalk') }}</text>
           <text class="route-card__step-arrow">→</text>
-          <text class="route-card__step">月亮湖</text>
+          <text class="route-card__step">{{ t('home.routeLake') }}</text>
         </view>
         <view class="route-card__footer">
           <text class="route-card__link">{{ t('home.viewRoute') }}</text>
@@ -135,7 +135,7 @@ onShow(refreshLanguage)
           @tap="goTo(item.path)"
         >
           <view class="service-card__icon" :class="`service-card__icon--${item.tone}`">
-            <text>{{ item.icon }}</text>
+            <image class="service-card__icon-image" :src="item.icon" mode="aspectFit" aria-hidden="true" />
           </view>
           <view class="service-card__content">
             <text class="service-card__label">{{ item.label }}</text>
@@ -147,7 +147,7 @@ onShow(refreshLanguage)
     </view>
 
     <view class="home-footer">
-      <text class="home-footer__text">自在山野 · 从容出发</text>
+      <text class="home-footer__text">{{ t('home.footerSlogan') }}</text>
     </view>
 
     <TabBar active="home" :lang="currentLang" />
@@ -223,18 +223,19 @@ onShow(refreshLanguage)
     width: 88rpx;
     height: 88rpx;
     border-radius: 28rpx;
-    font-size: 32rpx;
-    font-weight: 700;
 
     &--green {
       background-color: rgba(47, 107, 85, 0.12);
-      color: $outdoor-primary;
     }
 
     &--blue {
       background-color: rgba(111, 147, 168, 0.16);
-      color: $outdoor-secondary;
     }
+  }
+
+  &__icon-image {
+    width: 44rpx;
+    height: 44rpx;
   }
 
   &__content {
@@ -389,23 +390,23 @@ onShow(refreshLanguage)
     width: 72rpx;
     height: 72rpx;
     border-radius: 24rpx;
-    font-size: 26rpx;
-    font-weight: 600;
 
     &--green {
       background-color: rgba(47, 107, 85, 0.1);
-      color: $outdoor-primary;
     }
 
     &--blue {
       background-color: rgba(111, 147, 168, 0.14);
-      color: $outdoor-secondary;
     }
 
     &--sand {
       background-color: rgba(232, 223, 208, 0.7);
-      color: #7A6B52;
     }
+  }
+
+  &__icon-image {
+    width: 38rpx;
+    height: 38rpx;
   }
 
   &__content {

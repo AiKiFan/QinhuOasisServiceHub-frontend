@@ -83,8 +83,8 @@ onMounted(() => {
         mode="aspectFit"
         :aria-label="t('page.login.title')"
       />
-      <text class="login-brand__title">沁湖驿站</text>
-      <text class="login-brand__sub">智慧旅游云服务平台</text>
+      <text class="login-brand__title">{{ t('home.appNameShort') }}</text>
+      <text class="login-brand__sub">{{ t('auth.loginSubtitle') }}</text>
     </view>
 
     <!-- 表单卡片 -->

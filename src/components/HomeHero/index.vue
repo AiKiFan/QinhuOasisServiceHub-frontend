@@ -63,18 +63,23 @@ onMounted(loadScenic)
 
     <view class="hero__topbar">
       <view class="hero__brand">
-        <view class="hero__brand-mark">沁</view>
+        <image
+          class="hero__brand-mark"
+          src="/static/icons/brand/qinhu-mark.svg"
+          mode="aspectFit"
+          :aria-label="t('home.appNameShort')"
+        />
         <text class="hero__brand-name">{{ t('home.appNameShort') }}</text>
       </view>
       <view class="hero__location-pill">
         <text class="hero__location-dot" />
-        <text class="hero__location-text">江西 · 宜春</text>
+        <text class="hero__location-text">{{ t('home.location') }}</text>
       </view>
     </view>
 
     <view class="hero__content">
       <view class="hero__chips">
-        <AppTag class="hero__chip" tone="glass">国家级风景名胜区</AppTag>
+        <AppTag class="hero__chip" tone="glass">{{ t('home.nationalScenicArea') }}</AppTag>
         <AppTag v-if="isOpen !== null" class="hero__chip hero__chip--status" tone="glass">
           <text class="hero__status-dot" :class="{ 'hero__status-dot--closed': !isOpen }" />
           {{ isOpen ? t('home.openNow') : t('home.closedNow') }}
@@ -147,17 +152,11 @@ onMounted(loadScenic)
   }
 
   &__brand-mark {
-    display: flex;
-    align-items: center;
-    justify-content: center;
     width: 48rpx;
     height: 48rpx;
-    border-radius: 16rpx;
+    border-radius: 14rpx;
     background-color: rgba(255, 255, 255, 0.92);
-    color: $outdoor-primary;
-    font-family: $outdoor-font-display;
-    font-size: 26rpx;
-    font-weight: 700;
+    box-shadow: 0 4rpx 12rpx rgba(0, 0, 0, 0.12);
   }
 
   &__brand-name {

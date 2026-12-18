@@ -263,7 +263,12 @@ onMounted(() => {
  <!-- 登录引导弹窗 -->
  <view v-if="showLoginHint" class="login-overlay" @tap.self="showLoginHint = false">
  <view class="login-dialog" @tap.stop>
- <view class="login-dialog__icon">沁</view>
+ <image
+ class="login-dialog__icon"
+ src="/static/icons/brand/qinhu-mark.svg"
+ mode="aspectFit"
+ :aria-label="t('home.appNameShort')"
+ />
  <text class="login-dialog__title">{{ t('common.loginRequired') }}</text>
  <text class="login-dialog__msg">{{ t('favorites.loginRequired') }}</text>
  <AppButton class="login-dialog__btn" block pill @tap="goLogin">{{ t('auth.login') }}</AppButton>

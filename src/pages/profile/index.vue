@@ -228,7 +228,12 @@ onShow(() => {
     <AppNavBar :title="t('page.profile.title')" :show-back="false" />
     <!-- ── 未登录视图 ── -->
     <view v-if="!loggedIn" class="profile-guest">
-      <view class="profile-guest__mark"><text>沁</text></view>
+      <image
+        class="profile-guest__mark"
+        src="/static/icons/brand/qinhu-mark.svg"
+        mode="aspectFit"
+        :aria-label="t('home.appNameShort')"
+      />
       <text class="profile-guest__tip">{{ t('profile.guestTip') }}</text>
       <AppButton class="profile-guest__login-btn" block pill @tap="goLogin">{{ t('auth.login') }}</AppButton>
       <AppButton class="profile-guest__register-btn" variant="secondary" block pill @tap="goRegister">{{ t('auth.register') }}</AppButton>
@@ -271,7 +276,9 @@ onShow(() => {
       <!-- 编辑资料按钮 -->
       <view class="edit-profile-btn-wrap">
         <view class="edit-profile-btn" @tap="goEditProfile">
-          <text class="edit-profile-btn__icon">编</text>
+          <view class="edit-profile-btn__icon">
+            <image class="edit-profile-btn__icon-image" src="/static/icons/profile/edit.svg" mode="aspectFit" aria-hidden="true" />
+          </view>
           <text class="edit-profile-btn__text">{{ t('profile.edit.title') }}</text>
         </view>
       </view>
@@ -302,56 +309,72 @@ onShow(() => {
 
         <!-- 我的订单 -->
         <view class="menu-item" @tap="goMyOrders">
-          <text class="menu-item__icon">订</text>
+          <view class="menu-item__icon">
+            <image class="menu-item__icon-image" src="/static/icons/profile/orders.svg" mode="aspectFit" aria-hidden="true" />
+          </view>
           <text class="menu-item__text">{{ t('profile.myOrders') }}</text>
           <text class="menu-item__arrow">›</text>
         </view>
 
         <!-- 我的攻略 -->
         <view class="menu-item" @tap="goMyGuides">
-          <text class="menu-item__icon">游</text>
+          <view class="menu-item__icon">
+            <image class="menu-item__icon-image" src="/static/icons/profile/guide.svg" mode="aspectFit" aria-hidden="true" />
+          </view>
           <text class="menu-item__text">{{ t('profile.myGuides') }}</text>
           <text class="menu-item__arrow">›</text>
         </view>
 
         <!-- 接单管理（仅译员可见） -->
         <view v-if="userInfo && userInfo.role === 1" class="menu-item" @tap="goReceivedOrders">
-          <text class="menu-item__icon">接</text>
+          <view class="menu-item__icon">
+            <image class="menu-item__icon-image" src="/static/icons/profile/received-orders.svg" mode="aspectFit" aria-hidden="true" />
+          </view>
           <text class="menu-item__text">{{ t('page.ordersReceived.title') }}</text>
           <text class="menu-item__arrow">›</text>
         </view>
 
         <!-- 申请成为译员 -->
         <view class="menu-item" @tap="goApplyInterpreter">
-          <text class="menu-item__icon">译</text>
+          <view class="menu-item__icon">
+            <image class="menu-item__icon-image" src="/static/icons/profile/interpreter.svg" mode="aspectFit" aria-hidden="true" />
+          </view>
           <text class="menu-item__text">{{ t('profile.applyInterpreter') }}</text>
           <text class="menu-item__arrow">›</text>
         </view>
 
         <!-- 投诉建议 -->
         <view class="menu-item" @tap="goFeedback">
-          <text class="menu-item__icon">诉</text>
+          <view class="menu-item__icon">
+            <image class="menu-item__icon-image" src="/static/icons/profile/feedback-add.svg" mode="aspectFit" aria-hidden="true" />
+          </view>
           <text class="menu-item__text">{{ t('feedback.submit.title') }}</text>
           <text class="menu-item__arrow">›</text>
         </view>
 
         <!-- 我的投诉建议 -->
         <view class="menu-item" @tap="goMyFeedback">
-          <text class="menu-item__icon">复</text>
+          <view class="menu-item__icon">
+            <image class="menu-item__icon-image" src="/static/icons/profile/feedback-list.svg" mode="aspectFit" aria-hidden="true" />
+          </view>
           <text class="menu-item__text">{{ t('feedback.view.title') }}</text>
           <text class="menu-item__arrow">›</text>
         </view>
 
         <!-- 账户安全（所有角色可见：改密 / 换绑手机号） -->
         <view class="menu-item" @tap="goAccountSecurity">
-          <text class="menu-item__icon">安</text>
+          <view class="menu-item__icon">
+            <image class="menu-item__icon-image" src="/static/icons/profile/security.svg" mode="aspectFit" aria-hidden="true" />
+          </view>
           <text class="menu-item__text">{{ t('profile.accountSecurity') }}</text>
           <text class="menu-item__arrow">›</text>
         </view>
 
         <!-- 语言切换（关键功能：英语全界面切换） -->
         <view class="menu-item menu-item--last" @tap="handleToggleLanguage">
-          <text class="menu-item__icon">文</text>
+          <view class="menu-item__icon">
+            <image class="menu-item__icon-image" src="/static/icons/profile/language.svg" mode="aspectFit" aria-hidden="true" />
+          </view>
           <text class="menu-item__text">
             {{ currentLang === 'zh-CN' ? t('profile.switchLang') : t('profile.switchLangBack') }}
           </text>
@@ -366,31 +389,41 @@ onShow(() => {
         <text class="menu-section-title">{{ t('profile.adminPanel') }}</text>
 
         <view class="menu-item" @tap="goAdminReview">
-          <text class="menu-item__icon">审</text>
+          <view class="menu-item__icon">
+            <image class="menu-item__icon-image" src="/static/icons/profile/review.svg" mode="aspectFit" aria-hidden="true" />
+          </view>
           <text class="menu-item__text">{{ t('profile.adminReview') }}</text>
           <text class="menu-item__arrow">›</text>
         </view>
 
         <view class="menu-item" @tap="goAdminGuides">
-          <text class="menu-item__icon">游</text>
+          <view class="menu-item__icon">
+            <image class="menu-item__icon-image" src="/static/icons/profile/guide.svg" mode="aspectFit" aria-hidden="true" />
+          </view>
           <text class="menu-item__text">{{ t('profile.adminGuides') }}</text>
           <text class="menu-item__arrow">›</text>
         </view>
 
         <view class="menu-item" @tap="goAdminRestaurant">
-          <text class="menu-item__icon">餐</text>
+          <view class="menu-item__icon">
+            <image class="menu-item__icon-image" src="/static/icons/profile/restaurant.svg" mode="aspectFit" aria-hidden="true" />
+          </view>
           <text class="menu-item__text">{{ t('profile.adminRestaurant') }}</text>
           <text class="menu-item__arrow">›</text>
         </view>
 
         <view class="menu-item" @tap="goAdminScenic">
-          <text class="menu-item__icon">景</text>
+          <view class="menu-item__icon">
+            <image class="menu-item__icon-image" src="/static/icons/profile/scenic.svg" mode="aspectFit" aria-hidden="true" />
+          </view>
           <text class="menu-item__text">{{ t('profile.adminScenic') }}</text>
           <text class="menu-item__arrow">›</text>
         </view>
 
         <view class="menu-item menu-item--last" @tap="goAdminFeedback">
-          <text class="menu-item__icon">诉</text>
+          <view class="menu-item__icon">
+            <image class="menu-item__icon-image" src="/static/icons/profile/feedback-list.svg" mode="aspectFit" aria-hidden="true" />
+          </view>
           <text class="menu-item__text">{{ t('profile.adminFeedback') }}</text>
           <text class="menu-item__arrow">›</text>
         </view>

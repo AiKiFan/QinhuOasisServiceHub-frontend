@@ -5,7 +5,7 @@
  */
 
 import { getToken, logout } from '@/utils/auth'
-import { getLanguage } from '@/utils/i18n'
+import { getLanguage, t } from '@/utils/i18n'
 
 /**
  * API 基础路径
@@ -108,10 +108,10 @@ function request(url, method = 'GET', data = {}, header = {}, options = {}) {
         // 登录态失效：清 Token 并回登录页，避免一直带着废 Token 发请求
         if (body && SESSION_INVALID_CODES.includes(body.code)) {
           handleSessionInvalid()
-          reject(new Error((body && body.message) || '登录已失效'))
+          reject(new Error((body && body.message) || t('common.sessionExpired')))
           return
         }
-        const msg = (body && body.message) || '请求失败'
+        const msg = (body && body.message) || t('common.requestFailed')
         if (!silent) {
           uni.showToast({ title: msg, icon: 'none' })
         }
@@ -119,7 +119,7 @@ function request(url, method = 'GET', data = {}, header = {}, options = {}) {
       },
       fail(err) {
         if (!silent) {
-          uni.showToast({ title: '网络异常，请稍后重试', icon: 'none' })
+          uni.showToast({ title: t('common.networkError'), icon: 'none' })
         }
         reject(err)
       },

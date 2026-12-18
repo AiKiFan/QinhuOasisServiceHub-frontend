@@ -95,11 +95,14 @@ function onPullDownRefresh() {
 <template>
   <view class="guide-page">
     <view class="guide-header">
-      <view>
+      <view class="guide-header__text">
         <text class="guide-header__title">{{ t('guide.listTitle') }}</text>
         <text class="guide-header__subtitle">{{ t('guide.list.subtitle') }}</text>
       </view>
-      <view class="publish-btn" @tap="goPublish">＋ {{ t('guide.list.publish') }}</view>
+      <view class="publish-btn" hover-class="publish-btn--hover" @tap="goPublish">
+        <image class="publish-btn__plus" src="/static/icons/guide/plus.svg" mode="aspectFit" aria-hidden="true" />
+        <text class="publish-btn__text">{{ t('guide.list.publish') }}</text>
+      </view>
     </view>
 
     <scroll-view class="tabs" scroll-x enable-flex>
@@ -118,12 +121,14 @@ function onPullDownRefresh() {
       <text>{{ t('common.loading') }}</text>
     </view>
     <view v-else-if="list.length === 0" class="state empty-state">
-      <text class="empty-state__icon">📝</text>
-      <text>{{ t('guide.list.emptyTitle') }}</text>
+      <view class="empty-state__mark">
+        <image class="empty-state__icon" src="/static/icons/profile/guide.svg" mode="aspectFit" aria-hidden="true" />
+      </view>
+      <text class="empty-state__title">{{ t('guide.list.emptyTitle') }}</text>
       <text class="empty-state__tip">{{ t('guide.list.emptyTip') }}</text>
     </view>
     <view v-else class="guide-list">
-      <view v-for="item in list" :key="item.id" class="guide-card" @tap="goDetail(item.id)">
+      <view v-for="item in list" :key="item.id" class="guide-card" hover-class="guide-card--hover" @tap="goDetail(item.id)">
         <SafeImage class="guide-card__cover" :src="item.coverImg" mode="aspectFill" />
         <view class="guide-card__body">
           <view class="guide-card__topline">
@@ -135,9 +140,18 @@ function onPullDownRefresh() {
           <view class="guide-card__footer">
             <text class="author">{{ item.authorNickname || t('guide.list.authorFallback') }}</text>
             <view class="metrics">
-              <text>👁 {{ item.viewCount || 0 }}</text>
-              <text>♥ {{ item.likeCount || 0 }}</text>
-              <text>💬 {{ item.commentCount || 0 }}</text>
+              <view class="metric">
+                <image class="metric__icon" src="/static/icons/guide/eye.svg" mode="aspectFit" aria-hidden="true" />
+                <text class="metric__value">{{ item.viewCount || 0 }}</text>
+              </view>
+              <view class="metric">
+                <image class="metric__icon" src="/static/icons/guide/heart.svg" mode="aspectFit" aria-hidden="true" />
+                <text class="metric__value">{{ item.likeCount || 0 }}</text>
+              </view>
+              <view class="metric">
+                <image class="metric__icon" src="/static/icons/guide/comment.svg" mode="aspectFit" aria-hidden="true" />
+                <text class="metric__value">{{ item.commentCount || 0 }}</text>
+              </view>
             </view>
           </view>
         </view>
@@ -152,29 +166,271 @@ function onPullDownRefresh() {
 <style lang="scss" scoped>
 @import '@/uni.scss';
 
-.guide-page { min-height: 100vh; padding-bottom: 40rpx; background: $color-bg-page; }
-.guide-header { display: flex; align-items: center; justify-content: space-between; padding: 38rpx 28rpx 30rpx; background: linear-gradient(135deg, #f2ae8e, #e8956d); color: #fff; }
-.guide-header__title { display: block; font-size: 44rpx; font-weight: 700; }
-.guide-header__subtitle { display: block; margin-top: 10rpx; font-size: 23rpx; opacity: .9; }
-.publish-btn { padding: 14rpx 22rpx; border: 2rpx solid rgba(255,255,255,.8); border-radius: 30rpx; font-size: 25rpx; }
-.tabs { white-space: nowrap; padding: 20rpx 22rpx 8rpx; box-sizing: border-box; }
-.tab { display: inline-flex; padding: 14rpx 26rpx; margin-right: 12rpx; border-radius: 30rpx; color: $color-text-secondary; font-size: 27rpx; }
-.tab--active { color: #fff; background: $color-primary; }
-.guide-list { padding: 14rpx 24rpx; }
-.guide-card { display: flex; min-height: 210rpx; margin-bottom: 20rpx; overflow: hidden; background: #fff; border-radius: 20rpx; box-shadow: 0 5rpx 18rpx rgba(108,71,49,.07); }
-.guide-card__cover { flex: 0 0 210rpx; width: 210rpx; height: 210rpx; }
-.guide-card__body { flex: 1; min-width: 0; padding: 22rpx 20rpx; }
-.guide-card__topline, .guide-card__footer { display: flex; align-items: center; justify-content: space-between; gap: 12rpx; }
-.guide-card__type { padding: 6rpx 12rpx; border-radius: 8rpx; color: $color-primary; background: $color-primary-light; font-size: 21rpx; }
-.guide-card__date { color: $color-text-hint; font-size: 21rpx; }
-.guide-card__title { display: block; margin-top: 18rpx; overflow: hidden; color: $color-text-primary; font-size: 29rpx; font-weight: 650; line-height: 1.4; white-space: nowrap; text-overflow: ellipsis; }
-.guide-card__summary { display: -webkit-box; margin-top: 10rpx; overflow: hidden; color: $color-text-secondary; font-size: 24rpx; line-height: 1.5; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-.guide-card__footer { margin-top: 22rpx; color: $color-text-hint; font-size: 21rpx; }
-.author { max-width: 150rpx; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.metrics { display: flex; gap: 12rpx; }
-.load-more { padding: 20rpx; text-align: center; color: $color-text-hint; font-size: 23rpx; }
-.state { padding: 180rpx 0; text-align: center; color: $color-text-secondary; font-size: 27rpx; }
-.empty-state { display: flex; flex-direction: column; align-items: center; }
-.empty-state__icon { margin-bottom: 18rpx; font-size: 72rpx; }
-.empty-state__tip { margin-top: 12rpx; color: $color-text-hint; font-size: 23rpx; }
+.guide-page {
+  min-height: 100vh;
+  padding-bottom: 48rpx;
+  background-color: $outdoor-bg;
+  color: $outdoor-ink;
+  font-family: $outdoor-font;
+}
+
+.guide-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24rpx;
+  margin: 24rpx 24rpx 8rpx;
+  padding: 36rpx 28rpx;
+  border-radius: $radius-card;
+  background: linear-gradient(135deg, rgba(232, 223, 208, 0.62) 0%, rgba(111, 147, 168, 0.14) 100%);
+  box-shadow: $shadow-card;
+
+  &__text {
+    flex: 1;
+    min-width: 0;
+  }
+
+  &__title {
+    display: block;
+    color: $outdoor-ink;
+    font-family: $outdoor-font-display;
+    font-size: 40rpx;
+    font-weight: 600;
+    letter-spacing: -1rpx;
+    line-height: 1.3;
+  }
+
+  &__subtitle {
+    display: block;
+    margin-top: 10rpx;
+    color: $outdoor-text;
+    font-size: 23rpx;
+    line-height: 1.45;
+  }
+}
+
+.publish-btn {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 8rpx;
+  padding: 14rpx 22rpx;
+  border-radius: $radius-pill;
+  background-color: $outdoor-primary;
+  color: #FFFFFF;
+  font-size: 24rpx;
+  font-weight: 500;
+  line-height: 1;
+  box-shadow: 0 8rpx 20rpx rgba(47, 107, 85, 0.16);
+  transition: opacity $duration-fast ease;
+
+  &--hover {
+    opacity: 0.88;
+  }
+
+  &__plus {
+    display: block;
+    width: 24rpx;
+    height: 24rpx;
+  }
+
+  &__text {
+    display: block;
+    line-height: 24rpx;
+    white-space: nowrap;
+  }
+}
+
+.tabs {
+  box-sizing: border-box;
+  padding: 20rpx 24rpx 12rpx;
+  white-space: nowrap;
+}
+
+.tab {
+  display: inline-flex;
+  margin-right: 12rpx;
+  padding: 12rpx 26rpx;
+  border-radius: $radius-pill;
+  background-color: rgba(255, 255, 255, 0.72);
+  color: $outdoor-text;
+  font-size: 25rpx;
+  transition: background-color $duration-fast ease, color $duration-fast ease;
+}
+
+.tab--active {
+  background-color: $outdoor-primary;
+  color: #FFFFFF;
+  box-shadow: 0 6rpx 16rpx rgba(47, 107, 85, 0.14);
+}
+
+.guide-list {
+  padding: 8rpx 24rpx 0;
+}
+
+.guide-card {
+  display: flex;
+  min-height: 220rpx;
+  margin-bottom: 24rpx;
+  overflow: hidden;
+  border-radius: $radius-card;
+  background-color: $outdoor-card;
+  box-shadow: $shadow-card;
+  transition: opacity $duration-fast ease, transform $duration-fast ease;
+
+  &--hover {
+    opacity: 0.92;
+    transform: scale(0.99);
+  }
+
+  &__cover {
+    flex: 0 0 208rpx;
+    width: 208rpx;
+    height: 220rpx;
+    background-color: rgba(111, 147, 168, 0.12);
+  }
+
+  &__body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    padding: 22rpx 22rpx 20rpx;
+  }
+
+  &__topline,
+  &__footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12rpx;
+  }
+
+  &__type {
+    padding: 4rpx 12rpx;
+    border-radius: 8rpx;
+    background-color: $color-primary-light;
+    color: $outdoor-primary;
+    font-size: 20rpx;
+    font-weight: 500;
+  }
+
+  &__date {
+    color: $outdoor-muted;
+    font-size: 20rpx;
+  }
+
+  &__title {
+    display: block;
+    margin-top: 14rpx;
+    overflow: hidden;
+    color: $outdoor-ink;
+    font-family: $outdoor-font-display;
+    font-size: 28rpx;
+    font-weight: 600;
+    line-height: 1.4;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__summary {
+    display: -webkit-box;
+    margin-top: 8rpx;
+    overflow: hidden;
+    color: $outdoor-text;
+    font-size: 22rpx;
+    line-height: 1.45;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  &__footer {
+    margin-top: auto;
+    padding-top: 12rpx;
+  }
+}
+
+.author {
+  max-width: 140rpx;
+  overflow: hidden;
+  color: $outdoor-muted;
+  font-size: 20rpx;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.metrics {
+  display: flex;
+  align-items: center;
+  gap: 14rpx;
+}
+
+.metric {
+  display: inline-flex;
+  align-items: center;
+  gap: 4rpx;
+
+  &__icon {
+    width: 22rpx;
+    height: 22rpx;
+  }
+
+  &__value {
+    color: $outdoor-muted;
+    font-size: 20rpx;
+    line-height: 1;
+  }
+}
+
+.load-more {
+  padding: 20rpx;
+  color: $outdoor-muted;
+  font-size: 23rpx;
+  text-align: center;
+}
+
+.state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 48rpx 24rpx 0;
+  padding: 80rpx 32rpx;
+  border-radius: $radius-card;
+  background-color: $outdoor-card;
+  box-shadow: $shadow-card;
+  color: $outdoor-text;
+  font-size: 26rpx;
+}
+
+.empty-state {
+  &__mark {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 112rpx;
+    height: 112rpx;
+    margin-bottom: 24rpx;
+    border-radius: 32rpx;
+    background-color: rgba(47, 107, 85, 0.08);
+  }
+
+  &__icon {
+    width: 56rpx;
+    height: 56rpx;
+  }
+
+  &__title {
+    color: $outdoor-ink;
+    font-size: 30rpx;
+    font-weight: 600;
+  }
+
+  &__tip {
+    margin-top: 12rpx;
+    color: $outdoor-muted;
+    font-size: 23rpx;
+    text-align: center;
+  }
+}
 </style>

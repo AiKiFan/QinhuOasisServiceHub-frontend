@@ -73,7 +73,7 @@ onMounted(() => {
 
 <template>
   <view class="rank-page">
-    <AppNavBar :title="t('page.rank.title')" :show-back="false" />
+    <AppNavBar :title="t('page.rank.title')" show-back />
     <!-- 页面头部横幅 -->
     <view class="rank-header">
       <text class="rank-header__title">{{ t('rank.title') }}</text>

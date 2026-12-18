@@ -17,18 +17,10 @@
   padding: 96rpx 48rpx 0;
 
   &__mark {
-    display: flex;
-    align-items: center;
-    justify-content: center;
     width: 128rpx;
     height: 128rpx;
     border-radius: 36rpx;
-    background-color: $outdoor-primary;
     box-shadow: 0 16rpx 40rpx rgba(47, 107, 85, 0.16);
-    color: #FFFFFF;
-    font-family: $outdoor-font-display;
-    font-size: 56rpx;
-    font-weight: 600;
   }
 
   &__tip {
@@ -150,9 +142,11 @@
     height: 56rpx;
     border-radius: 18rpx;
     background-color: $color-primary-light;
-    color: $outdoor-primary;
-    font-size: 22rpx;
-    font-weight: 600;
+  }
+
+  &__icon-image {
+    width: 32rpx;
+    height: 32rpx;
   }
 
   &__text {
@@ -229,10 +223,11 @@
     margin-right: 20rpx;
     border-radius: 20rpx;
     background-color: $color-primary-light;
-    color: $outdoor-primary;
-    font-size: 23rpx;
-    font-weight: 600;
-    line-height: 1;
+  }
+
+  &__icon-image {
+    width: 34rpx;
+    height: 34rpx;
   }
 
   &__text {
