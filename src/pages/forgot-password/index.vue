@@ -7,6 +7,18 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { sendVerifyCode, resetPassword, SCENE_RESET_PASSWORD } from '@/api/auth'
 import { t } from '@/utils/i18n'
+import {
+  validatePassword,
+  validateConfirmPassword,
+  createDebouncer,
+  PASSWORD_MIN_LEN,
+} from '@/utils/password'
+import PasswordInput from '@/components/PasswordInput/index.vue'
+
+const NEW_PASSWORD_OPTIONS = {
+  requiredKey: 'auth.newPasswordRequired',
+  tooShortKey: 'auth.newPasswordTooShort',
+}
 
 /** 表单字段 */
 const account = ref('')
@@ -14,6 +26,43 @@ const email = ref('')
 const verifyCode = ref('')
 const newPassword = ref('')
 const confirmPwd = ref('')
+
+/** 密码失焦校验状态 */
+const passwordError = ref('')
+const confirmPwdError = ref('')
+const passwordDebouncer = createDebouncer(300)
+const confirmPwdDebouncer = createDebouncer(300)
+const passwordErrorText = computed(() =>
+  passwordError.value ? t(passwordError.value, { n: PASSWORD_MIN_LEN }) : ''
+)
+
+function runPasswordValidation() {
+  passwordError.value = validatePassword(newPassword.value, NEW_PASSWORD_OPTIONS).errorKey
+}
+
+function onPasswordBlur() {
+  passwordDebouncer.cancel()
+  runPasswordValidation()
+}
+
+function onPasswordInput() {
+  passwordError.value = ''
+  passwordDebouncer.run(runPasswordValidation)
+}
+
+function runConfirmPwdValidation() {
+  confirmPwdError.value = validateConfirmPassword(newPassword.value, confirmPwd.value).errorKey
+}
+
+function onConfirmPwdBlur() {
+  confirmPwdDebouncer.cancel()
+  runConfirmPwdValidation()
+}
+
+function onConfirmPwdInput() {
+  confirmPwdError.value = ''
+  confirmPwdDebouncer.run(runConfirmPwdValidation)
+}
 
 /** 提交中状态 */
 const submitting = ref(false)
@@ -24,9 +73,6 @@ const countdown = ref(0)
 let timer = null
 
 /** 校验常量 */
-const PASSWORD_MIN_LEN = 8
-/** 新密码须同时含字母与数字，与后端 ResetPasswordReq 的校验保持一致 */
-const PASSWORD_RE = /^(?=.*[A-Za-z])(?=.*\d).+$/
 const PHONE_RE = /^1[3-9]\d{9}$/
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -100,16 +146,18 @@ async function handleReset() {
     showErrorDialog(t('auth.codeRequired'))
     return
   }
-  if (newPassword.value.length < PASSWORD_MIN_LEN) {
-    showErrorDialog(t('auth.newPasswordTooShort', { n: PASSWORD_MIN_LEN }))
+  passwordDebouncer.cancel()
+  confirmPwdDebouncer.cancel()
+  const passwordResult = validatePassword(newPassword.value, NEW_PASSWORD_OPTIONS)
+  passwordError.value = passwordResult.errorKey
+  if (!passwordResult.valid) {
+    showErrorDialog(passwordErrorText.value)
     return
   }
-  if (!PASSWORD_RE.test(newPassword.value)) {
-    showErrorDialog(t('auth.passwordComplexity'))
-    return
-  }
-  if (newPassword.value !== confirmPwd.value) {
-    showErrorDialog(t('auth.passwordMismatch'))
+  const confirmResult = validateConfirmPassword(newPassword.value, confirmPwd.value)
+  confirmPwdError.value = confirmResult.errorKey
+  if (!confirmResult.valid) {
+    showErrorDialog(t(confirmResult.errorKey))
     return
   }
 
@@ -144,6 +192,8 @@ onUnmounted(() => {
     clearInterval(timer)
     timer = null
   }
+  passwordDebouncer.cancel()
+  confirmPwdDebouncer.cancel()
 })
 </script>
 
@@ -210,28 +260,29 @@ onUnmounted(() => {
         <text class="forgot-field__label">
           {{ t('auth.newPassword') }} <text class="forgot-field__required">*</text>
         </text>
-        <input
+        <PasswordInput
           v-model="newPassword"
-          class="forgot-field__input"
           :placeholder="t('auth.newPasswordPlaceholder')"
-          placeholder-style="color:#B0A090"
-          password
-          maxlength="50"
+          :invalid="Boolean(passwordError)"
+          @blur="onPasswordBlur"
+          @input="onPasswordInput"
         />
+        <text v-if="passwordError" class="forgot-field__error">{{ passwordErrorText }}</text>
+        <text v-else class="forgot-field__hint">{{ t('auth.passwordRuleHint') }}</text>
       </view>
 
       <view class="forgot-field">
         <text class="forgot-field__label">
           {{ t('auth.confirmPassword') }} <text class="forgot-field__required">*</text>
         </text>
-        <input
+        <PasswordInput
           v-model="confirmPwd"
-          class="forgot-field__input"
           :placeholder="t('auth.confirmPasswordPlaceholder')"
-          placeholder-style="color:#B0A090"
-          password
-          maxlength="50"
+          :invalid="Boolean(confirmPwdError)"
+          @blur="onConfirmPwdBlur"
+          @input="onConfirmPwdInput"
         />
+        <text v-if="confirmPwdError" class="forgot-field__error">{{ t(confirmPwdError) }}</text>
       </view>
 
       <button class="forgot-btn" :disabled="submitting" @tap="handleReset">
@@ -332,6 +383,22 @@ onUnmounted(() => {
       flex: 1;
       margin-right: 16rpx;
     }
+  }
+
+  &__hint {
+    display: block;
+    margin-top: 8rpx;
+    font-size: 22rpx;
+    color: $color-text-hint;
+    line-height: 1.5;
+  }
+
+  &__error {
+    display: block;
+    margin-top: 8rpx;
+    font-size: 22rpx;
+    color: #E05252;
+    line-height: 1.5;
   }
 }
 

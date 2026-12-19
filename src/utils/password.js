@@ -11,9 +11,14 @@ const PASSWORD_COMPLEXITY_RE = /^(?=.*[A-Za-z])(?=.*\d).+$/
 /**
  * 校验密码长度与复杂度
  * @param {string} password
+ * @param {{requiredKey?: string, tooShortKey?: string}} [options]
  * @returns {{valid: boolean, errorKey: string|null, checks: {minLength: boolean, maxLength: boolean, hasLetter: boolean, hasDigit: boolean}}}
  */
-export function validatePassword(password) {
+export function validatePassword(password, options = {}) {
+  const {
+    requiredKey = 'auth.passwordRequired',
+    tooShortKey = 'auth.passwordTooShort',
+  } = options
   const value = typeof password === 'string' ? password : ''
   const checks = {
     minLength: value.length >= PASSWORD_MIN_LEN,
@@ -23,10 +28,10 @@ export function validatePassword(password) {
   }
 
   if (!value) {
-    return { valid: false, errorKey: 'auth.passwordRequired', checks }
+    return { valid: false, errorKey: requiredKey, checks }
   }
   if (!checks.minLength) {
-    return { valid: false, errorKey: 'auth.passwordTooShort', checks }
+    return { valid: false, errorKey: tooShortKey, checks }
   }
   if (!checks.maxLength) {
     return { valid: false, errorKey: 'auth.passwordTooLong', checks }

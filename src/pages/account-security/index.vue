@@ -9,6 +9,18 @@ import { sendVerifyCode, SCENE_CHANGE_PASSWORD, SCENE_BIND_CONTACT } from '@/api
 import { changeMyPassword, bindMyContact } from '@/api/user'
 import { getUser } from '@/utils/auth'
 import { t } from '@/utils/i18n'
+import {
+  validatePassword,
+  validateConfirmPassword,
+  createDebouncer,
+  PASSWORD_MIN_LEN,
+} from '@/utils/password'
+import PasswordInput from '@/components/PasswordInput/index.vue'
+
+const NEW_PASSWORD_OPTIONS = {
+  requiredKey: 'auth.newPasswordRequired',
+  tooShortKey: 'auth.newPasswordTooShort',
+}
 
 /** 当前登录用户；邮箱是必填且唯一的，直接作为验证码接收方 */
 const currentUser = ref(getUser() || {})
@@ -23,9 +35,6 @@ function showErrorDialog(msg) {
   showErrorHint.value = true
 }
 
-const PASSWORD_MIN_LEN = 8
-/** 新密码须同时含字母与数字，与后端 ChangePasswordReq 的校验保持一致 */
-const PASSWORD_RE = /^(?=.*[A-Za-z])(?=.*\d).+$/
 const PHONE_RE = /^1[3-9]\d{9}$/
 
 /** 账号绑定邮箱，未绑定则无法改密 */
@@ -34,6 +43,45 @@ const boundEmail = computed(() => (currentUser.value.email || '').trim())
 /** 改密表单 */
 const pwdForm = ref({ newPassword: '', confirmPwd: '', verifyCode: '' })
 const pwdSubmitting = ref(false)
+/** 密码失焦校验状态 */
+const passwordError = ref('')
+const confirmPwdError = ref('')
+const passwordDebouncer = createDebouncer(300)
+const confirmPwdDebouncer = createDebouncer(300)
+const passwordErrorText = computed(() =>
+  passwordError.value ? t(passwordError.value, { n: PASSWORD_MIN_LEN }) : ''
+)
+
+function runPasswordValidation() {
+  passwordError.value = validatePassword(pwdForm.value.newPassword, NEW_PASSWORD_OPTIONS).errorKey
+}
+
+function onPasswordBlur() {
+  passwordDebouncer.cancel()
+  runPasswordValidation()
+}
+
+function onPasswordInput() {
+  passwordError.value = ''
+  passwordDebouncer.run(runPasswordValidation)
+}
+
+function runConfirmPwdValidation() {
+  confirmPwdError.value = validateConfirmPassword(
+    pwdForm.value.newPassword,
+    pwdForm.value.confirmPwd
+  ).errorKey
+}
+
+function onConfirmPwdBlur() {
+  confirmPwdDebouncer.cancel()
+  runConfirmPwdValidation()
+}
+
+function onConfirmPwdInput() {
+  confirmPwdError.value = ''
+  confirmPwdDebouncer.run(runConfirmPwdValidation)
+}
 /** 换绑表单 */
 const phoneForm = ref({ phone: '', verifyCode: '' })
 const phoneSubmitting = ref(false)
@@ -90,16 +138,21 @@ async function handleChangePassword() {
     showErrorDialog(t('auth.emailNotBound'))
     return
   }
-  if (pwdForm.value.newPassword.length < PASSWORD_MIN_LEN) {
-    showErrorDialog(t('auth.newPasswordTooShort', { n: PASSWORD_MIN_LEN }))
+  passwordDebouncer.cancel()
+  confirmPwdDebouncer.cancel()
+  const passwordResult = validatePassword(pwdForm.value.newPassword, NEW_PASSWORD_OPTIONS)
+  passwordError.value = passwordResult.errorKey
+  if (!passwordResult.valid) {
+    showErrorDialog(passwordErrorText.value)
     return
   }
-  if (!PASSWORD_RE.test(pwdForm.value.newPassword)) {
-    showErrorDialog(t('auth.passwordComplexity'))
-    return
-  }
-  if (pwdForm.value.newPassword !== pwdForm.value.confirmPwd) {
-    showErrorDialog(t('auth.passwordMismatch'))
+  const confirmResult = validateConfirmPassword(
+    pwdForm.value.newPassword,
+    pwdForm.value.confirmPwd
+  )
+  confirmPwdError.value = confirmResult.errorKey
+  if (!confirmResult.valid) {
+    showErrorDialog(t(confirmResult.errorKey))
     return
   }
   if (!pwdForm.value.verifyCode.trim()) {
@@ -116,6 +169,8 @@ async function handleChangePassword() {
     }, { silent: true })
     uni.showToast({ title: t('auth.changeSuccess'), icon: 'success' })
     pwdForm.value = { newPassword: '', confirmPwd: '', verifyCode: '' }
+    passwordError.value = ''
+    confirmPwdError.value = ''
     // 改密使旧 Token 失效，必须重新登录
     setTimeout(() => {
       uni.removeStorageSync('token')
@@ -179,6 +234,8 @@ onUnmounted(() => {
     clearInterval(timer)
     timer = null
   }
+  passwordDebouncer.cancel()
+  confirmPwdDebouncer.cancel()
 })
 </script>
 
@@ -215,28 +272,29 @@ onUnmounted(() => {
           <text class="security-field__label">
             {{ t('auth.newPassword') }} <text class="security-field__required">*</text>
           </text>
-          <input
+          <PasswordInput
             v-model="pwdForm.newPassword"
-            class="security-field__input"
-            password
             :placeholder="t('auth.newPasswordPlaceholder')"
-            placeholder-style="color:#B0A090"
-            maxlength="50"
+            :invalid="Boolean(passwordError)"
+            @blur="onPasswordBlur"
+            @input="onPasswordInput"
           />
+          <text v-if="passwordError" class="security-field__error">{{ passwordErrorText }}</text>
+          <text v-else class="security-field__hint">{{ t('auth.passwordRuleHint') }}</text>
         </view>
 
         <view class="security-field">
           <text class="security-field__label">
             {{ t('auth.confirmPassword') }} <text class="security-field__required">*</text>
           </text>
-          <input
+          <PasswordInput
             v-model="pwdForm.confirmPwd"
-            class="security-field__input"
-            password
             :placeholder="t('auth.confirmPasswordPlaceholder')"
-            placeholder-style="color:#B0A090"
-            maxlength="50"
+            :invalid="Boolean(confirmPwdError)"
+            @blur="onConfirmPwdBlur"
+            @input="onConfirmPwdInput"
           />
+          <text v-if="confirmPwdError" class="security-field__error">{{ t(confirmPwdError) }}</text>
         </view>
 
         <view class="security-field">
@@ -413,6 +471,22 @@ onUnmounted(() => {
       flex: 1;
       margin-right: 16rpx;
     }
+  }
+
+  &__hint {
+    display: block;
+    margin-top: 8rpx;
+    font-size: 22rpx;
+    color: $color-text-hint;
+    line-height: 1.5;
+  }
+
+  &__error {
+    display: block;
+    margin-top: 8rpx;
+    font-size: 22rpx;
+    color: #E05252;
+    line-height: 1.5;
   }
 }
 

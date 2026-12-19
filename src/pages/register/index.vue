@@ -13,6 +13,7 @@ import {
   PASSWORD_MIN_LEN,
   PASSWORD_MAX_LEN,
 } from '@/utils/password'
+import PasswordInput from '@/components/PasswordInput/index.vue'
 
 /** 语言切换并刷新页面 */
 function switchLang() {
@@ -33,9 +34,7 @@ const submitting = ref(false)
 const showErrorHint = ref(false)
 const errorMessage = ref('')
 
-/** 密码明文切换与失焦校验状态 */
-const showPassword = ref(false)
-const showConfirmPassword = ref(false)
+/** 密码失焦校验状态 */
 const passwordError = ref('')
 const confirmPwdError = ref('')
 
@@ -113,14 +112,6 @@ function onConfirmPwdInput() {
   confirmPwdDebouncer.run(runConfirmPwdValidation)
 }
 
-function togglePasswordVisibility(field) {
-  if (field === 'password') {
-    showPassword.value = !showPassword.value
-  } else {
-    showConfirmPassword.value = !showConfirmPassword.value
-  }
-}
-
 /**
  * 跳转登录页（已有账号 / 注册成功后）
  */
@@ -176,8 +167,6 @@ async function handleRegister() {
     confirmPwd.value = ''
     passwordError.value = ''
     confirmPwdError.value = ''
-    showPassword.value = false
-    showConfirmPassword.value = false
   } finally {
     submitting.value = false
   }
@@ -236,32 +225,13 @@ onUnmounted(() => {
         <text class="register-field__label">
           {{ t('auth.password') }} <text class="register-field__required">*</text>
         </text>
-        <view
-          class="register-field__control"
-          :class="{ 'register-field__control--error': passwordError }"
-        >
-          <input
-            v-model="password"
-            class="register-field__input register-field__input--with-eye"
-            :placeholder="t('auth.registerPasswordPlaceholder')"
-            placeholder-style="color:#B0A090"
-            :password="!showPassword"
-            :maxlength="50"
-            @blur="onPasswordBlur"
-            @input="onPasswordInput"
-          />
-          <view
-            class="register-field__eye"
-            :aria-label="t(showPassword ? 'auth.hidePassword' : 'auth.showPassword')"
-            @tap="togglePasswordVisibility('password')"
-          >
-            <image
-              class="register-field__eye-icon"
-              :src="showPassword ? '/static/icons/auth/eye.svg' : '/static/icons/auth/eye-off.svg'"
-              mode="aspectFit"
-            />
-          </view>
-        </view>
+        <PasswordInput
+          v-model="password"
+          :placeholder="t('auth.registerPasswordPlaceholder')"
+          :invalid="Boolean(passwordError)"
+          @blur="onPasswordBlur"
+          @input="onPasswordInput"
+        />
         <text v-if="passwordError" class="register-field__error">{{ passwordErrorText }}</text>
         <text v-else class="register-field__hint">{{ t('auth.passwordRuleHint') }}</text>
       </view>
@@ -270,32 +240,13 @@ onUnmounted(() => {
         <text class="register-field__label">
           {{ t('auth.confirmPassword') }} <text class="register-field__required">*</text>
         </text>
-        <view
-          class="register-field__control"
-          :class="{ 'register-field__control--error': confirmPwdError }"
-        >
-          <input
-            v-model="confirmPwd"
-            class="register-field__input register-field__input--with-eye"
-            :placeholder="t('auth.confirmPasswordPlaceholder')"
-            placeholder-style="color:#B0A090"
-            :password="!showConfirmPassword"
-            :maxlength="50"
-            @blur="onConfirmPwdBlur"
-            @input="onConfirmPwdInput"
-          />
-          <view
-            class="register-field__eye"
-            :aria-label="t(showConfirmPassword ? 'auth.hidePassword' : 'auth.showPassword')"
-            @tap="togglePasswordVisibility('confirm')"
-          >
-            <image
-              class="register-field__eye-icon"
-              :src="showConfirmPassword ? '/static/icons/auth/eye.svg' : '/static/icons/auth/eye-off.svg'"
-              mode="aspectFit"
-            />
-          </view>
-        </view>
+        <PasswordInput
+          v-model="confirmPwd"
+          :placeholder="t('auth.confirmPasswordPlaceholder')"
+          :invalid="Boolean(confirmPwdError)"
+          @blur="onConfirmPwdBlur"
+          @input="onConfirmPwdInput"
+        />
         <text v-if="confirmPwdError" class="register-field__error">
           {{ t(confirmPwdError) }}
         </text>
@@ -432,35 +383,6 @@ onUnmounted(() => {
     color: $color-text-primary;
     border: 2rpx solid $color-divider;
     box-sizing: border-box;
-  }
-
-  &__control {
-    position: relative;
-
-    &--error .register-field__input {
-      border-color: #E05252;
-      background-color: rgba(224, 82, 82, 0.04);
-    }
-  }
-
-  &__input--with-eye {
-    padding-right: 88rpx;
-  }
-
-  &__eye {
-    position: absolute;
-    top: 0;
-    right: 0;
-    width: 88rpx;
-    height: 88rpx;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  &__eye-icon {
-    width: 40rpx;
-    height: 40rpx;
   }
 
   &__hint {

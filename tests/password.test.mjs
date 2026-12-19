@@ -37,6 +37,12 @@ test('8~50 位且同时含字母和数字时校验通过', () => {
   assert.deepEqual(result.checks, { minLength: true, maxLength: true, hasLetter: true, hasDigit: true })
 })
 
+test('支持通过 options 指定必填与过短提示键以复用于新密码场景', () => {
+  const opts = { requiredKey: 'auth.newPasswordRequired', tooShortKey: 'auth.newPasswordTooShort' }
+  assert.equal(validatePassword('', opts).errorKey, 'auth.newPasswordRequired')
+  assert.equal(validatePassword('abc1', opts).errorKey, 'auth.newPasswordTooShort')
+})
+
 test('确认密码为空或不一致时返回对应错误', () => {
   assert.equal(validateConfirmPassword('abc12345', '').errorKey, 'auth.confirmPasswordRequired')
   assert.equal(validateConfirmPassword('abc12345', 'abc12346').errorKey, 'auth.passwordMismatch')

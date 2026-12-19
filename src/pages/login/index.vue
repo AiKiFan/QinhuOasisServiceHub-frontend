@@ -7,6 +7,7 @@ import { ref, onMounted } from 'vue'
 import { login } from '@/api/auth'
 import { saveToken, saveUser } from '@/utils/auth'
 import { t, toggleLanguage } from '@/utils/i18n'
+import PasswordInput from '@/components/PasswordInput/index.vue'
 
 /** 语言切换并刷新页面 */
 function switchLang() {
@@ -102,13 +103,10 @@ onMounted(() => {
 
       <view class="login-field">
         <text class="login-field__label">{{ t('auth.password') }}</text>
-        <input
+        <PasswordInput
           v-model="password"
-          class="login-field__input"
           :placeholder="t('auth.passwordPlaceholder')"
-          placeholder-style="color:#B0A090"
-          password
-          maxlength="64"
+          :maxlength="64"
         />
       </view>
 
