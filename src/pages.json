@@ -151,6 +151,15 @@
       }
     },
     {
+      "path": "pages/admin/user-list",
+      "style": {
+        "navigationBarTitleText": "用户管理",
+        "navigationBarBackgroundColor": "#F6F8F6",
+        "navigationBarTextStyle": "black",
+        "backgroundColor": "#F6F8F6"
+      }
+    },
+    {
       "path": "pages/admin/interpreter-review",
       "style": {
         "navigationBarTitleText": "译员审核",

@@ -177,6 +177,11 @@ function handleAvatarTap() {
   }
 }
 
+/** 跳转管理端：用户管理 */
+function goAdminUsers() {
+  uni.navigateTo({ url: '/pages/admin/user-list' })
+}
+
 /** 跳转管理端：译员审核 */
 function goAdminReview() {
   uni.navigateTo({ url: '/pages/admin/interpreter-review' })
@@ -387,6 +392,14 @@ onShow(() => {
       <!-- 管理端入口（仅管理员可见） -->
       <view v-if="isAdmin" class="profile-menu-card">
         <text class="menu-section-title">{{ t('profile.adminPanel') }}</text>
+
+        <view class="menu-item" @tap="goAdminUsers">
+          <view class="menu-item__icon">
+            <image class="menu-item__icon-image" src="/static/icons/profile/users.svg" mode="aspectFit" aria-hidden="true" />
+          </view>
+          <text class="menu-item__text">{{ t('profile.adminUsers') }}</text>
+          <text class="menu-item__arrow">›</text>
+        </view>
 
         <view class="menu-item" @tap="goAdminReview">
           <view class="menu-item__icon">

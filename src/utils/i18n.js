@@ -44,6 +44,7 @@ export function toggleLanguage() {
 const ZH = {
   // ── 通用 ──
   'common.all': '全部',
+  'common.search': '搜索',
   'common.select': '请选择',
   'common.edit': '编辑',
   'common.save': '保存',
@@ -216,6 +217,7 @@ const ZH = {
   'page.parkingList.title': '停车场',
   'page.parkingDetail.title': '停车场详情',
   'page.scenicList.title': '景点浏览',
+  'page.adminUsers.title': '用户管理',
   'page.scenicDetail.title': '景点详情',
 
   // ── 收藏 ──
@@ -356,6 +358,7 @@ const ZH = {
   'profile.adminRestaurant': '餐厅管理',
   'profile.adminScenic': '景点管理',
   'profile.adminFeedback': '投诉建议管理',
+  'profile.adminUsers': '用户管理',
   'profile.logout': '退出登录',
   'profile.logoutConfirmTitle': '确认登出',
   'profile.logoutConfirmContent': '确定要退出登录吗？',
@@ -810,6 +813,28 @@ const ZH = {
   'admin.restaurant.categoryRequired': '请选择分类',
   'admin.restaurant.imageCountTip': '{{current}}/9 张',
 
+  // ── 用户管理 ──
+  'admin.user.searchPlaceholder': '搜索用户名、昵称、手机号或邮箱',
+  'admin.user.noPhone': '未绑定手机号',
+  'admin.user.noEmail': '未绑定邮箱',
+  'admin.user.registeredAt': '注册于',
+  'admin.user.protectedTag': '管理员账号受保护',
+  'admin.user.switchToInterpreter': '切换为讲解员',
+  'admin.user.switchToTourist': '切换为游客',
+  'admin.user.switchTitle': '确认切换身份',
+  'admin.user.switchToInterpreterConfirm': '确定将用户「{name}」切换为学生讲解员吗？切换后其当前登录态将失效，需重新登录；若档案曾被暂停将恢复公开展示。',
+  'admin.user.switchToTouristConfirm': '确定将用户「{name}」切换为游客吗？切换后其当前登录态将失效，已通过的讲解员档案将暂停公开展示。',
+  'admin.user.switchSuccess': '身份切换成功',
+  'admin.user.deleteBtn': '删除',
+  'admin.user.deleteTitle': '确认删除用户',
+  'admin.user.deleteConfirm': '确定删除用户「{name}」吗？删除后该账号将无法登录，历史订单数据保留，此操作不可在后台撤销。',
+  'admin.user.deleteSuccess': '用户已删除',
+  'admin.user.profile.none': '讲解员档案：未提交',
+  'admin.user.profile.pending': '讲解员档案：待审核',
+  'admin.user.profile.approved': '讲解员档案：已公开展示',
+  'admin.user.profile.rejected': '讲解员档案：审核未通过',
+  'admin.user.profile.paused': '讲解员档案：已暂停展示',
+
   // ── 景点管理 ──
   'admin.scenic.title': '景点管理',
   'admin.scenic.addBtn': '新增景点',
@@ -1086,6 +1111,7 @@ const ZH = {
 const EN = {
   // ── Common ──
   'common.all': 'All',
+  'common.search': 'Search',
   'common.select': 'Select',
   'common.edit': 'Edit',
   'common.save': 'Save',
@@ -1271,6 +1297,7 @@ const EN = {
   'page.parkingList.title': 'Parking',
   'page.parkingDetail.title': 'Parking Details',
   'page.scenicList.title': 'Scenic Spots',
+  'page.adminUsers.title': 'User Management',
   'page.scenicDetail.title': 'Spot Details',
 
   // ── 通用 ──
@@ -1398,6 +1425,7 @@ const EN = {
   'profile.adminRestaurant': 'Restaurant Management',
   'profile.adminScenic': 'Scenic Spot Management',
   'profile.adminFeedback': 'Manage Feedback',
+  'profile.adminUsers': 'User Management',
   'profile.logout': 'Log Out',
   'profile.logoutConfirmTitle': 'Confirm Logout',
   'profile.logoutConfirmContent': 'Are you sure you want to log out?',
@@ -1850,6 +1878,28 @@ const EN = {
   'admin.restaurant.nameRequired': 'Please enter a restaurant name',
   'admin.restaurant.categoryRequired': 'Please select a category',
   'admin.restaurant.imageCountTip': '{{current}}/9',
+
+  // ── User Management (English) ──
+  'admin.user.searchPlaceholder': 'Search username, nickname, phone, or email',
+  'admin.user.noPhone': 'No phone bound',
+  'admin.user.noEmail': 'No email bound',
+  'admin.user.registeredAt': 'Joined',
+  'admin.user.protectedTag': 'Admin account is protected',
+  'admin.user.switchToInterpreter': 'Switch to Interpreter',
+  'admin.user.switchToTourist': 'Switch to Guest',
+  'admin.user.switchTitle': 'Confirm Role Switch',
+  'admin.user.switchToInterpreterConfirm': 'Switch "{name}" to Student Interpreter? Their current session will be invalidated and they must log in again. A previously paused profile will be shown publicly again.',
+  'admin.user.switchToTouristConfirm': 'Switch "{name}" to Guest? Their current session will be invalidated and their approved interpreter profile will be paused from public listing.',
+  'admin.user.switchSuccess': 'Role switched',
+  'admin.user.deleteBtn': 'Delete',
+  'admin.user.deleteTitle': 'Confirm User Deletion',
+  'admin.user.deleteConfirm': 'Delete user "{name}"? The account will no longer be able to log in. Historical orders are preserved, and this cannot be undone in the admin panel.',
+  'admin.user.deleteSuccess': 'User deleted',
+  'admin.user.profile.none': 'Interpreter profile: Not submitted',
+  'admin.user.profile.pending': 'Interpreter profile: Pending review',
+  'admin.user.profile.approved': 'Interpreter profile: Publicly listed',
+  'admin.user.profile.rejected': 'Interpreter profile: Rejected',
+  'admin.user.profile.paused': 'Interpreter profile: Paused',
 
   // ── Scenic Spot Management (English) ──
   'admin.scenic.title': 'Scenic Spot Management',

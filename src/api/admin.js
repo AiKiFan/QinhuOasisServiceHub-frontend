@@ -8,6 +8,45 @@ import { uploadImage } from '@/utils/upload'
 export { uploadImage }
 
 /**
+ * ───────────────────────────── 用户管理 ─────────────────────────────
+ */
+
+/**
+ * 管理员分页获取用户列表
+ * 接口：GET /api/admin/users?keyword=&role=&page=1&size=20
+ * @param {Object} [params={}]
+ * @param {string} [params.keyword] - 用户名/昵称/手机号/邮箱
+ * @param {number} [params.role] - 角色：0=游客 1=学生译员 2=管理员
+ * @param {number} [params.page=1]
+ * @param {number} [params.size=20]
+ * @returns {Promise<{total:number, list:Array}>}
+ */
+export function getAdminUsers(params = {}) {
+  return get('/admin/users', params)
+}
+
+/**
+ * 管理员切换用户角色（仅支持 0=游客 / 1=学生译员）
+ * 接口：PUT /api/admin/users/{id}/role
+ * @param {number|string} id - 目标用户 ID
+ * @param {number} role - 0=游客 1=学生译员
+ * @returns {Promise<null>}
+ */
+export function updateAdminUserRole(id, role) {
+  return put(`/admin/users/${id}/role`, { role })
+}
+
+/**
+ * 管理员软删除用户
+ * 接口：DELETE /api/admin/users/{id}
+ * @param {number|string} id - 目标用户 ID
+ * @returns {Promise<null>}
+ */
+export function deleteAdminUser(id) {
+  return del(`/admin/users/${id}`)
+}
+
+/**
  * 获取译员申请列表
  * 接口：GET /api/admin/interpreter-profiles?status=&page=1&size=10
  * @param {Object} [params={}] - 查询参数
