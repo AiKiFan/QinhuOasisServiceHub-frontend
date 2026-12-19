@@ -41,7 +41,7 @@ const SESSION_INVALID_CODES = [401, 1005]
 let redirectingToLogin = false
 
 /** 清理本地登录态并跳转登录页 */
-function handleSessionInvalid() {
+export function handleSessionInvalid() {
   logout()
   if (redirectingToLogin) return
   redirectingToLogin = true

@@ -44,7 +44,58 @@ const form = ref({
   introductionEn: '',
   serviceTypes: 3,
   hourlyRate: 50,
+  contactPhone: '',
+  contactWechat: '',
 })
+
+/** 已审核通过后的联系方式编辑弹窗 */
+const contactDialog = ref({
+  visible: false,
+  contactPhone: '',
+  contactWechat: '',
+  submitting: false,
+})
+
+function openContactDialog() {
+  contactDialog.value = {
+    visible: true,
+    contactPhone: profile.value?.contactPhone || '',
+    contactWechat: profile.value?.contactWechat || '',
+    submitting: false,
+  }
+}
+
+async function saveContactDialog() {
+  if (contactDialog.value.submitting) return
+  if (!contactDialog.value.contactPhone.trim()) {
+    uni.showToast({ title: t('interpreter.apply.contactPhoneRequired'), icon: 'none' })
+    return
+  }
+  contactDialog.value.submitting = true
+  try {
+    const p = profile.value
+    const updated = await updateMyApplication({
+      realName: p.realName,
+      studentId: p.studentId,
+      school: p.school,
+      englishLevel: p.englishLevel,
+      certUrl: p.certUrl,
+      introduction: p.introduction,
+      introductionEn: p.introductionEn,
+      serviceTypes: p.serviceTypes,
+      hourlyRate: Number(p.hourlyRate),
+      contactPhone: contactDialog.value.contactPhone.trim(),
+      contactWechat: contactDialog.value.contactWechat.trim() || undefined,
+    })
+    profile.value = updated
+    contactDialog.value.visible = false
+    uni.showToast({ title: t('interpreter.myApplication.updateSuccess'), icon: 'success' })
+  } catch {
+    // 错误已在 request.js 中展示
+  } finally {
+    contactDialog.value.submitting = false
+  }
+}
 
 /** 状态文案 */
 const statusText = computed(() => {
@@ -80,6 +131,8 @@ function startEdit() {
     introductionEn: profile.value.introductionEn || '',
     serviceTypes: profile.value.serviceTypes ?? 3,
     hourlyRate: profile.value.hourlyRate ?? 50,
+    contactPhone: profile.value.contactPhone || '',
+    contactWechat: profile.value.contactWechat || '',
   }
   original.value = { ...form.value, certUrls: [...form.value.certUrls] }
   editing.value = true
@@ -169,6 +222,10 @@ async function handleSubmit() {
     uni.showToast({ title: t('interpreter.apply.serviceTypeRequired'), icon: 'none' })
     return
   }
+  if (!form.value.contactPhone.trim()) {
+    uni.showToast({ title: t('interpreter.apply.contactPhoneRequired'), icon: 'none' })
+    return
+  }
 
   // 检测是否有变更
   const certUrlsStr = (form.value.certUrls || []).join(',')
@@ -182,7 +239,9 @@ async function handleSubmit() {
     form.value.introduction !== original.value.introduction ||
     form.value.introductionEn !== original.value.introductionEn ||
     form.value.serviceTypes !== original.value.serviceTypes ||
-    form.value.hourlyRate !== original.value.hourlyRate
+    form.value.hourlyRate !== original.value.hourlyRate ||
+    form.value.contactPhone !== original.value.contactPhone ||
+    form.value.contactWechat !== original.value.contactWechat
 
   if (!changed) {
     showNoChangeDialog.value = true
@@ -202,6 +261,8 @@ async function handleSubmit() {
       introductionEn: form.value.introductionEn,
       serviceTypes: form.value.serviceTypes,
       hourlyRate: Number(form.value.hourlyRate),
+      contactPhone: form.value.contactPhone.trim(),
+      contactWechat: form.value.contactWechat.trim() || undefined,
     })
     profile.value = updated
     original.value = {
@@ -214,6 +275,8 @@ async function handleSubmit() {
       introductionEn: form.value.introductionEn,
       serviceTypes: form.value.serviceTypes,
       hourlyRate: form.value.hourlyRate,
+      contactPhone: form.value.contactPhone,
+      contactWechat: form.value.contactWechat,
     }
     editing.value = false
     uni.showToast({ title: t('interpreter.myApplication.updateSuccess'), icon: 'success' })
@@ -355,9 +418,19 @@ onMounted(async () => {
       </view>
 
       <!-- 时薪 -->
-      <view class="form-section form-section--last">
+      <view class="form-section">
         <text class="form-section__title">{{ t('interpreter.apply.hourlyRate') }} *</text>
         <input class="form-input" type="digit" v-model.number="form.hourlyRate" :placeholder="t('interpreter.apply.hourlyRatePlaceholder')" placeholder-class="form-placeholder" />
+      </view>
+
+      <!-- 联系方式 -->
+      <view class="form-section">
+        <text class="form-section__title">{{ t('interpreter.apply.contactPhone') }} *</text>
+        <input class="form-input" type="number" v-model="form.contactPhone" :placeholder="t('interpreter.apply.contactPhonePlaceholder')" placeholder-class="form-placeholder" />
+      </view>
+      <view class="form-section form-section--last">
+        <text class="form-section__title">{{ t('interpreter.apply.contactWechat') }}</text>
+        <input class="form-input" v-model="form.contactWechat" :placeholder="t('interpreter.apply.contactWechatPlaceholder')" placeholder-class="form-placeholder" />
       </view>
 
       <!-- 按钮组 -->
@@ -410,6 +483,14 @@ onMounted(async () => {
           <text class="info-row__label">{{ t('interpreter.apply.hourlyRate') }}</text>
           <text class="info-row__value">¥{{ profile.hourlyRate }}{{ t('interpreter.priceUnit') }}</text>
         </view>
+        <view class="info-row">
+          <text class="info-row__label">{{ t('interpreter.apply.contactPhone') }}</text>
+          <text class="info-row__value">{{ profile.contactPhone || '-' }}</text>
+        </view>
+        <view class="info-row">
+          <text class="info-row__label">{{ t('interpreter.apply.contactWechat') }}</text>
+          <text class="info-row__value">{{ profile.contactWechat || '-' }}</text>
+        </view>
 
         <!-- 资质证书 -->
         <view class="info-row info-row--block">
@@ -444,6 +525,43 @@ onMounted(async () => {
       <button v-if="canEdit" class="edit-btn" @tap="startEdit">
         {{ t('interpreter.myApplication.editBtn') }}
       </button>
+      <!-- 已入驻译员可随时更新接单联系方式 -->
+      <button v-if="profile.status === 1" class="edit-btn" @tap="openContactDialog">
+        {{ t('interpreter.myApplication.editContactBtn') }}
+      </button>
+    </view>
+
+    <!-- 修改接单联系方式弹窗 -->
+    <view v-if="contactDialog.visible" class="confirm-mask" @tap.self="contactDialog.visible = false">
+      <view class="contact-dialog">
+        <text class="contact-dialog__title">{{ t('interpreter.myApplication.editContactBtn') }}</text>
+        <text class="contact-dialog__tip">{{ t('interpreter.myApplication.contactTip') }}</text>
+        <input
+          class="form-input contact-dialog__input"
+          type="number"
+          v-model="contactDialog.contactPhone"
+          :placeholder="t('interpreter.apply.contactPhonePlaceholder')"
+          placeholder-class="form-placeholder"
+        />
+        <input
+          class="form-input contact-dialog__input"
+          v-model="contactDialog.contactWechat"
+          :placeholder="t('interpreter.apply.contactWechatPlaceholder')"
+          placeholder-class="form-placeholder"
+        />
+        <view class="contact-dialog__actions">
+          <view class="contact-dialog__btn contact-dialog__btn--cancel" @tap="contactDialog.visible = false">
+            <text>{{ t('common.cancel') }}</text>
+          </view>
+          <view
+            class="contact-dialog__btn contact-dialog__btn--confirm"
+            :class="{ 'contact-dialog__btn--disabled': contactDialog.submitting }"
+            @tap="saveContactDialog"
+          >
+            <text>{{ contactDialog.submitting ? t('common.submitting') : t('common.confirm') }}</text>
+          </view>
+        </view>
+      </view>
     </view>
 
     <!-- 无变更弹窗 -->
@@ -787,6 +905,65 @@ onMounted(async () => {
   border-radius: 44rpx;
   border: none;
   line-height: 88rpx;
+}
+
+.contact-dialog {
+  width: 600rpx;
+  background-color: $color-bg-card;
+  border-radius: 24rpx;
+  padding: 40rpx 32rpx 0;
+  box-sizing: border-box;
+
+  &__title {
+    display: block;
+    font-size: 32rpx;
+    font-weight: 600;
+    color: $color-text-primary;
+    text-align: center;
+    margin-bottom: 16rpx;
+  }
+
+  &__tip {
+    display: block;
+    font-size: 24rpx;
+    color: $color-text-hint;
+    text-align: center;
+    line-height: 1.5;
+    margin-bottom: 24rpx;
+  }
+
+  &__input {
+    margin-bottom: 20rpx;
+  }
+
+  &__actions {
+    display: flex;
+    margin: 12rpx -32rpx 0;
+    border-top: 2rpx solid $color-divider;
+  }
+
+  &__btn {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 96rpx;
+    font-size: 30rpx;
+
+    &--cancel {
+      color: $color-text-secondary;
+      border-right: 2rpx solid $color-divider;
+    }
+
+    &--confirm {
+      color: $color-primary;
+      font-weight: 600;
+    }
+
+    &--disabled {
+      opacity: 0.6;
+    }
+  }
 }
 
 /* ── 无变更弹窗 ── */

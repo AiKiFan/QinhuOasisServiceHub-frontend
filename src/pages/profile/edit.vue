@@ -7,6 +7,7 @@ import { ref, onMounted } from 'vue'
 import { getMyProfile, updateMyProfile } from '@/api/user'
 import { getUser, saveUser } from '@/utils/auth'
 import { t } from '@/utils/i18n'
+import { uploadImage } from '@/utils/upload'
 import { saveImageCache } from '@/utils/image-cache'
 import SafeImage from '@/components/SafeImage/index.vue'
 import { previewImage } from '@/utils/image'
@@ -75,31 +76,7 @@ function chooseAvatar() {
 async function uploadAvatar(filePath) {
   uni.showLoading({ title: t('profile.edit.uploading'), mask: true })
   try {
-    const uploadRes = await new Promise((resolve, reject) => {
-      uni.uploadFile({
-        url: '/api/files/upload',
-        filePath,
-        name: 'file',
-        header: {
-          Authorization: `Bearer ${uni.getStorageSync('token')}`,
-        },
-        success(res) {
-          try {
-            const data = JSON.parse(res.data)
-            if (data.code === 200) {
-              resolve(data.data)
-            } else {
-              reject(new Error(data.message || t('profile.edit.uploadFailed')))
-            }
-          } catch (e) {
-            reject(new Error(t('profile.edit.uploadFailed')))
-          }
-        },
-        fail() {
-          reject(new Error(t('profile.edit.uploadFailed')))
-        },
-      })
-    })
+    const uploadRes = await uploadImage(filePath)
     // 保存 MinIO URL 并立即保存到后端（昵称为空时用缓存值兜底）
     form.value.avatar = uploadRes.url
     try {

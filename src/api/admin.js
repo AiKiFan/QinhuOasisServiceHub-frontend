@@ -2,7 +2,10 @@
  * 管理端相关接口（role=2 管理员专用）
  * @author AiKiFan
  */
-import { get, post, put, del, getApiBaseUrl } from '@/utils/request'
+import { get, post, put, del } from '@/utils/request'
+import { uploadImage } from '@/utils/upload'
+
+export { uploadImage }
 
 /**
  * 获取译员申请列表
@@ -183,37 +186,3 @@ export function updateScenicSpotStatus(id, status) {
   return put(`/scenic-spots/admin/${id}/status`, { status })
 }
 
-/**
- * 上传图片
- * 接口：POST /api/files/upload
- * @param {string} filePath - 文件临时路径
- * @returns {Promise<{url:string}>}
- */
-export function uploadImage(filePath) {
-  const uploadUrl = `${getApiBaseUrl()}/files/upload`
-  return new Promise((resolve, reject) => {
-    uni.uploadFile({
-      url: uploadUrl,
-      filePath,
-      name: 'file',
-      header: {
-        Authorization: `Bearer ${uni.getStorageSync('token') || ''}`,
-      },
-      success(res) {
-        try {
-          const data = JSON.parse(res.data)
-          if (data.code === 200) {
-            resolve(data.data)
-          } else {
-            reject(new Error(data.message || 'Upload failed'))
-          }
-        } catch {
-          reject(new Error('Parse response failed'))
-        }
-      },
-      fail(err) {
-        reject(err)
-      },
-    })
-  })
-}

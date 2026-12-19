@@ -67,7 +67,7 @@ function chooseImage() {
           const result = await uploadFeedbackImage(filePath)
           uploadedImages.value.push(result.url)
           // Save to local cache for MinIO fallback
-          await saveImageCache(result.url, filePath)
+          await saveImageCache(result.url, result.compressedFilePath || filePath)
           uni.hideLoading()
         } catch (e) {
           uni.hideLoading()
