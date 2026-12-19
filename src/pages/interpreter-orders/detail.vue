@@ -14,6 +14,7 @@ import {
 } from '@/api/interpreter-order'
 import { postComment, COMMENT_TARGET_TYPE } from '@/api/comment'
 import { isLoggedIn, getUser } from '@/utils/auth'
+import { isOrderInterpreter as checkOrderInterpreter, resolveOrderTotal } from '@/utils/order'
 import { t } from '@/utils/i18n'
 import SafeImage from '@/components/SafeImage/index.vue'
 
@@ -49,11 +50,11 @@ const completeDialog = ref({ visible: false, submitting: false })
 
 /** 订单状态映射 */
 const getOrderStatus = () => ({
-  0: { label: t('orders.status.pending'), color: '#FFB22C' },
-  1: { label: t('orders.status.accepted'), color: '#2196F3' },
-  2: { label: t('orders.status.inService'), color: '#4CAF50' },
-  3: { label: t('orders.status.completed'), color: '#9BA3AF' },
-  4: { label: t('orders.status.cancelled'), color: '#E05252' },
+  0: { label: t('orders.status.pending'), color: '#9A5B00', bg: '#FFF1CC', dot: '#F59E0B' },
+  1: { label: t('orders.status.accepted'), color: '#1D5FA8', bg: '#E3EFFC', dot: '#3B82F6' },
+  2: { label: t('orders.status.inService'), color: '#166B43', bg: '#DDF3E5', dot: '#22A35A' },
+  3: { label: t('orders.status.completed'), color: '#53645C', bg: '#EBF0ED', dot: '#8A9992' },
+  4: { label: t('orders.status.cancelled'), color: '#B83E37', bg: '#FBE7E5', dot: '#E05D55' },
 })
 
 /** 服务类型映射 */
@@ -91,11 +92,7 @@ function goToInterpreter() {
 }
 
 /** 当前登录用户是否为该订单的译员 */
-const isOrderInterpreter = computed(() => {
-  const me = getUser()
-  return Boolean(me?.userId && detail.value?.interpreterId
-    && String(me.userId) === String(detail.value.interpreterId))
-})
+const isOrderInterpreter = computed(() => checkOrderInterpreter(getUser(), detail.value))
 
 /** 译员是否还能确认收款：自己接的单 + 已成交 + 尚未确认过 */
 const canConfirmPayment = computed(() =>
@@ -395,8 +392,15 @@ onMounted(() => {
       <view class="status-card">
         <view
           class="status-badge-large"
-          :style="{ backgroundColor: getOrderStatus()[detail.status]?.color || '#9BA3AF' }"
+          :style="{
+            color: getOrderStatus()[detail.status]?.color || '#53645C',
+            backgroundColor: getOrderStatus()[detail.status]?.bg || '#EBF0ED',
+          }"
         >
+          <view
+            class="status-badge-large__dot"
+            :style="{ backgroundColor: getOrderStatus()[detail.status]?.dot || '#8A9992' }"
+          />
           <text class="status-badge-large__text">
             {{ getOrderStatus()[detail.status]?.label || t('common.unknown') }}
           </text>
@@ -466,17 +470,13 @@ onMounted(() => {
       <view class="card-section">
         <text class="section-title">{{ t('interpreter.booking.costPreview') }}</text>
         <view class="info-card">
-          <view class="info-row">
-            <text class="info-row__label">{{ t('interpreter.booking.hourlyRate') }}</text>
-            <text class="info-row__value price">¥{{ detail.hourlyRate?.toFixed(0) || 0 }}/{{ t('interpreter.hour') }}</text>
-          </view>
           <view v-if="detail.groupSize > 1" class="info-row">
             <text class="info-row__label">{{ t('interpreter.booking.teamCount') }}</text>
             <text class="info-row__value">{{ detail.groupSize }} {{ t('common.person') }}</text>
           </view>
           <view class="info-row info-row--highlight">
             <text class="info-row__label">{{ t('interpreter.booking.totalCost') }}</text>
-            <text class="info-row__value price price--large">¥{{ detail.totalFee?.toFixed(2) || '0.00' }}</text>
+            <text class="info-row__value price price--large">¥{{ resolveOrderTotal(detail).toFixed(2) }}</text>
           </view>
         </view>
       </view>
@@ -522,7 +522,7 @@ onMounted(() => {
           <view class="cancel-header">
             <view
               class="cancel-badge"
-              :style="{ backgroundColor: detail.cancelledBy === 'interpreter' ? '#E05252' : '#FFB22C' }"
+              :class="detail.cancelledBy === 'interpreter' ? 'cancel-badge--interpreter' : 'cancel-badge--user'"
             >
               <text class="cancel-badge__text">
                 {{ detail.cancelledBy === 'interpreter' ? t('orders.cancelledByInterpreter') : t('orders.cancelledByUser') }}
@@ -613,7 +613,7 @@ onMounted(() => {
             <text>{{ t('common.cancel') }}</text>
           </view>
           <view
-            class="cancel-dialog__btn cancel-dialog__btn--confirm"
+            class="cancel-dialog__btn cancel-dialog__btn--primary"
             :class="{ 'cancel-dialog__btn--disabled': paymentDialog.submitting }"
             @tap="handleConfirmPayment"
           >
@@ -659,7 +659,7 @@ onMounted(() => {
             <text>{{ t('common.cancel') }}</text>
           </view>
           <view
-            class="cancel-dialog__btn cancel-dialog__btn--confirm"
+            class="cancel-dialog__btn cancel-dialog__btn--danger"
             :class="{ 'cancel-dialog__btn--disabled': rejectDialog.submitting }"
             @tap="handleRejectOrder"
           >
@@ -705,7 +705,7 @@ onMounted(() => {
             <text>{{ t('common.cancel') }}</text>
           </view>
           <view
-            class="cancel-dialog__btn cancel-dialog__btn--confirm"
+            class="cancel-dialog__btn cancel-dialog__btn--danger"
             :class="{ 'cancel-dialog__btn--disabled': cancelDialog.submitting }"
             @tap="handleCancelOrder"
           >
@@ -770,9 +770,11 @@ onMounted(() => {
 
 .order-detail-page {
   min-height: 100vh;
-  background-color: $color-bg-page;
-  padding: 24rpx;
-  padding-bottom: 120rpx;
+  background-color: $outdoor-bg;
+  padding: $space-3;
+  padding-bottom: $space-8;
+  color: $outdoor-ink;
+  font-family: $outdoor-font;
 }
 
 /* ── 状态占位 ── */
@@ -780,124 +782,145 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding-top: 120rpx;
+  padding-top: $space-8 * 2;
 
   &__text {
     font-size: 28rpx;
-    color: $color-text-hint;
-    margin-bottom: 32rpx;
+    color: $outdoor-muted;
+    line-height: 1.5;
+    margin-bottom: $space-4;
   }
 
   &__retry-btn {
-    padding: 16rpx 48rpx;
-    background-color: $color-primary;
+    padding: 0 $space-6;
+    height: 80rpx;
+    line-height: 80rpx;
+    background-color: $outdoor-primary;
     color: #ffffff;
     font-size: 28rpx;
-    border-radius: 40rpx;
+    font-weight: 500;
+    border-radius: $radius-control;
     border: none;
+    transition: opacity $duration-fast ease;
   }
 }
 
 /* ── 详情内容 ── */
 .detail-content {
-  padding-bottom: 24rpx;
+  padding-bottom: $space-3;
 }
 
 /* ── 状态卡片 ── */
 .status-card {
-  background-color: $color-bg-card;
-  border-radius: 20rpx;
-  padding: 32rpx;
-  margin-bottom: 20rpx;
+  background-color: $outdoor-card;
+  border-radius: $radius-card;
+  padding: $space-4;
+  margin-bottom: $space-3;
   display: flex;
   flex-direction: column;
   align-items: center;
-  box-shadow: 0 2rpx 16rpx rgba(232, 149, 109, 0.08);
+  box-shadow: $shadow-card;
 }
 
 .status-badge-large {
-  padding: 16rpx 48rpx;
-  border-radius: 24rpx;
-  margin-bottom: 16rpx;
+  display: flex;
+  align-items: center;
+  gap: $space-2;
+  padding: $space-2 $space-6;
+  border-radius: $radius-pill;
+  margin-bottom: $space-2;
+
+  &__dot {
+    width: 16rpx;
+    height: 16rpx;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
 
   &__text {
-    font-size: 32rpx;
-    color: #ffffff;
+    font-size: 28rpx;
     font-weight: 700;
+    line-height: 1.5;
   }
 }
 
 .order-no {
   font-size: 24rpx;
-  color: $color-text-hint;
+  color: $outdoor-muted;
+  line-height: 1.5;
 }
 
 /* ── 卡片区块 ── */
 .card-section {
-  margin-bottom: 20rpx;
+  margin-bottom: $space-3;
 }
 
 .section-title {
   display: block;
   font-size: 26rpx;
-  color: $color-text-hint;
-  margin-bottom: 12rpx;
+  color: $outdoor-text;
+  margin-bottom: $space-2;
   font-weight: 500;
+  line-height: 1.5;
 }
 
 /* ── 译员卡片 ── */
 .interpreter-card {
   display: flex;
   align-items: center;
-  padding: 24rpx;
-  background-color: $color-bg-card;
-  border-radius: 20rpx;
-  box-shadow: 0 2rpx 16rpx rgba(232, 149, 109, 0.08);
+  padding: $space-3;
+  background-color: $outdoor-card;
+  border-radius: $radius-card;
+  box-shadow: $shadow-card;
 }
 
 .interpreter-avatar {
   width: 96rpx;
   height: 96rpx;
   border-radius: 50%;
-  margin-right: 20rpx;
+  margin-right: $space-3;
 }
 
 .interpreter-info {
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 8rpx;
+  gap: $space-1;
 }
 
 .interpreter-name {
   font-size: 32rpx;
-  font-weight: 600;
-  color: $color-text-primary;
+  font-weight: 700;
+  color: $outdoor-ink;
+  line-height: 1.5;
 }
 
 .service-type {
   font-size: 24rpx;
-  color: $color-text-secondary;
+  color: $outdoor-text;
+  line-height: 1.5;
 }
 
 .card-arrow {
-  font-size: 36rpx;
-  color: $color-text-hint;
+  font-size: 32rpx;
+  color: $outdoor-muted;
 }
 
 /* ── 信息卡片 ── */
 .info-card {
-  background-color: $color-bg-card;
-  border-radius: 20rpx;
-  padding: 0 32rpx;
-  box-shadow: 0 2rpx 16rpx rgba(232, 149, 109, 0.08);
+  background-color: $outdoor-card;
+  border-radius: $radius-card;
+  padding: 0 $space-4;
+  box-shadow: $shadow-card;
 }
 
 .info-row {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  height: 80rpx;
+  min-height: 88rpx;
+  padding: $space-2 0;
+  box-sizing: border-box;
   border-bottom: 2rpx solid $color-divider;
 
   &--last {
@@ -905,109 +928,133 @@ onMounted(() => {
   }
 
   &--highlight {
-    background-color: rgba(232, 149, 109, 0.05);
-    margin: 0 -32rpx;
-    padding: 0 32rpx;
-    border-radius: 0 0 20rpx 20rpx;
+    background-color: $color-primary-light;
+    margin: 0 (-$space-4);
+    padding: $space-2 $space-4;
+    border-bottom: none;
+    border-radius: 0 0 $radius-card $radius-card;
   }
 
   &__label {
     font-size: 28rpx;
-    color: $color-text-secondary;
+    color: $outdoor-text;
+    line-height: 1.5;
   }
 
   &__value {
     font-size: 28rpx;
-    color: $color-text-primary;
+    font-weight: 500;
+    color: $outdoor-ink;
+    line-height: 1.5;
+    text-align: right;
 
     &.price {
-      color: $color-primary;
-      font-weight: 600;
+      color: $outdoor-primary;
+      font-weight: 700;
     }
 
     &.price--large {
       font-size: 36rpx;
-      font-weight: 700;
     }
   }
 }
 
 /* ── 备注卡片 ── */
 .remark-card {
-  background-color: $color-bg-card;
-  border-radius: 20rpx;
-  padding: 24rpx 32rpx;
-  box-shadow: 0 2rpx 16rpx rgba(232, 149, 109, 0.08);
+  background-color: $outdoor-card;
+  border-radius: $radius-card;
+  padding: $space-3 $space-4;
+  box-shadow: $shadow-card;
 }
 
 .remark-text {
   font-size: 28rpx;
-  color: $color-text-secondary;
-  line-height: 1.6;
+  color: $outdoor-text;
+  line-height: 1.5;
 }
 
 .remark-phone {
   display: block;
   font-size: 28rpx;
-  color: $color-primary;
-  margin-bottom: 12rpx;
+  color: $outdoor-primary;
+  font-weight: 500;
+  line-height: 1.5;
+  margin-bottom: $space-1;
 }
 
 /* ── 取消信息卡片 ── */
 .cancel-info-card {
-  background-color: $color-bg-card;
-  border-radius: 20rpx;
-  padding: 24rpx 32rpx;
-  box-shadow: 0 2rpx 16rpx rgba(232, 149, 109, 0.08);
+  background-color: $outdoor-card;
+  border-radius: $radius-card;
+  padding: $space-3 $space-4;
+  box-shadow: $shadow-card;
 }
 
 .cancel-header {
   display: flex;
   align-items: center;
-  margin-bottom: 16rpx;
+  margin-bottom: $space-2;
 }
 
 .cancel-badge {
-  padding: 8rpx 20rpx;
-  border-radius: 24rpx;
+  padding: $space-1 $space-3;
+  border-radius: $radius-pill;
+
+  &--interpreter {
+    background-color: #fbe7e5;
+
+    .cancel-badge__text {
+      color: #b83e37;
+    }
+  }
+
+  &--user {
+    background-color: #fff1cc;
+
+    .cancel-badge__text {
+      color: #9a5b00;
+    }
+  }
 
   &__text {
-    font-size: 26rpx;
-    color: #ffffff;
-    font-weight: 600;
+    font-size: 24rpx;
+    font-weight: 500;
+    line-height: 1.5;
   }
 }
 
 .cancel-reason {
-  padding: 16rpx;
-  background-color: $color-bg-page;
-  border-radius: 12rpx;
+  padding: $space-3;
+  background-color: $outdoor-bg;
+  border-radius: $radius-control;
 
   &__label {
     font-size: 26rpx;
-    color: $color-text-secondary;
-    margin-bottom: 8rpx;
+    color: $outdoor-text;
+    line-height: 1.5;
+    margin-bottom: $space-1;
     display: block;
   }
 
   &__text {
     font-size: 28rpx;
-    color: $color-text-primary;
-    line-height: 1.6;
+    color: $outdoor-ink;
+    line-height: 1.5;
   }
 }
 
 /* ── 操作按钮 ── */
 .action-section {
-  margin-top: 32rpx;
+  margin-top: $space-4;
+  display: flex;
+  flex-direction: column;
+  gap: $space-2;
 }
 
 .action-row {
-  margin-bottom: 16rpx;
-
   &--split {
     display: flex;
-    gap: 16rpx;
+    gap: $space-2;
 
     .action-btn {
       flex: 1;
@@ -1018,47 +1065,51 @@ onMounted(() => {
 .action-btn {
   width: 100%;
   height: 88rpx;
-  border-radius: 44rpx;
+  border-radius: $radius-control;
   border: none;
-  font-size: 30rpx;
-  font-weight: 600;
+  font-size: 28rpx;
+  font-weight: 500;
   line-height: 88rpx;
+  margin: 0;
+  padding: 0;
+  transition: opacity $duration-fast ease;
+
+  &::after {
+    border: none;
+  }
 
   &--cancel {
-    background-color: #E05252;
-    color: #ffffff;
+    background-color: $outdoor-card;
+    color: #c75450;
+    border: 2rpx solid #eec7c5;
   }
 
   &--reject {
-    background-color: #F5F5F5;
-    color: #E05252;
-    border: 2rpx solid #E05252;
+    background-color: #fbefee;
+    color: #c75450;
   }
 
-  &--accept {
-    background: linear-gradient(135deg, $color-primary 0%, #D4784E 100%);
-    color: #ffffff;
-  }
-
-  &--review {
-    background: linear-gradient(135deg, $color-primary 0%, #D4784E 100%);
+  &--accept,
+  &--review,
+  &--payment {
+    background-color: $outdoor-primary;
     color: #ffffff;
   }
 }
 
 /* ── 译员联系方式卡片 ── */
 .contact-card {
-  background-color: $color-bg-card;
-  border-radius: 20rpx;
-  padding: 24rpx 32rpx;
-  box-shadow: 0 2rpx 16rpx rgba(232, 149, 109, 0.08);
+  background-color: $outdoor-card;
+  border-radius: $radius-card;
+  padding: $space-3 $space-4;
+  box-shadow: $shadow-card;
 
   &__hint {
     display: block;
-    font-size: 22rpx;
-    color: $color-text-hint;
+    font-size: 24rpx;
+    color: $outdoor-muted;
     line-height: 1.5;
-    margin-bottom: 16rpx;
+    margin-bottom: $space-2;
   }
 }
 
@@ -1066,7 +1117,7 @@ onMounted(() => {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  height: 80rpx;
+  min-height: 80rpx;
   border-bottom: 2rpx solid $color-divider;
 
   &--last {
@@ -1075,35 +1126,33 @@ onMounted(() => {
 
   &__label {
     font-size: 28rpx;
-    color: $color-text-secondary;
+    color: $outdoor-text;
+    line-height: 1.5;
   }
 
   &__value {
     font-size: 28rpx;
-    color: $color-text-primary;
+    font-weight: 500;
+    color: $outdoor-ink;
+    line-height: 1.5;
 
-    /* 可点击操作（拨号 / 复制），用主题色提示可交互 */
     &--action {
-      color: $color-primary;
-      font-weight: 600;
+      color: $outdoor-primary;
+      font-weight: 500;
     }
   }
 }
 
 /* ── 确认收款 ── */
-.action-btn--payment {
-  background: linear-gradient(135deg, $color-primary 0%, #D4784E 100%);
-  color: #ffffff;
-}
-
 .payment-badge {
-  margin-top: 16rpx;
+  margin-top: $space-3;
   text-align: center;
 
   &__text {
     font-size: 26rpx;
-    color: #4CAF50;
-    font-weight: 600;
+    color: $outdoor-primary;
+    font-weight: 500;
+    line-height: 1.5;
   }
 }
 
@@ -1111,79 +1160,89 @@ onMounted(() => {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 24rpx 32rpx;
-  background-color: $color-bg-page;
-  border-radius: 12rpx;
-  margin: 0 32rpx;
+  padding: $space-3;
+  background-color: $outdoor-bg;
+  border-radius: $radius-control;
+  margin-bottom: $space-2;
 
   &__label {
     font-size: 28rpx;
-    color: $color-text-secondary;
+    color: $outdoor-text;
+    line-height: 1.5;
   }
 
   &__value {
     font-size: 36rpx;
-    color: $color-primary;
+    color: $outdoor-primary;
     font-weight: 700;
+    line-height: 1.5;
   }
 }
 
-/* ── 取消订单弹窗 ── */
-.cancel-overlay {
+/* ── 弹窗通用遮罩 ── */
+.cancel-overlay,
+.review-overlay {
   position: fixed;
   top: 0;
   left: 0;
   right: 0;
   bottom: 0;
-  background-color: rgba(0, 0, 0, 0.5);
+  background-color: rgba(32, 51, 43, 0.45);
   display: flex;
   align-items: center;
   justify-content: center;
   z-index: 999;
-  padding: 32rpx;
+  padding: $space-4;
+  box-sizing: border-box;
 }
 
+/* ── 确认弹窗 ── */
 .cancel-dialog {
   width: 100%;
   max-width: 600rpx;
-  background-color: $color-bg-card;
-  border-radius: 24rpx;
-  padding: 40rpx 32rpx 0;
-  box-shadow: 0 8rpx 32rpx rgba(0, 0, 0, 0.15);
+  background-color: $outdoor-card;
+  border-radius: $radius-card;
+  padding: $space-4;
+  box-sizing: border-box;
+  box-shadow: 0 16rpx 48rpx rgba(32, 51, 43, 0.14);
 
   &__title {
     display: block;
     font-size: 32rpx;
-    font-weight: 600;
-    color: $color-text-primary;
+    font-weight: 700;
+    color: $outdoor-ink;
     text-align: center;
-    margin-bottom: 16rpx;
+    line-height: 1.5;
+    margin-bottom: $space-2;
   }
 
   &__hint {
     display: block;
-    font-size: 24rpx;
-    color: $color-text-hint;
+    font-size: 26rpx;
+    color: $outdoor-text;
     text-align: center;
-    margin-bottom: 24rpx;
+    line-height: 1.5;
+    margin-bottom: $space-3;
   }
 
   &__input {
     width: 100%;
-    height: 180rpx;
-    padding: 16rpx;
-    background-color: $color-bg-page;
-    border-radius: 12rpx;
-    font-size: 26rpx;
-    color: $color-text-primary;
+    height: 176rpx;
+    padding: $space-3;
+    background-color: $outdoor-bg;
+    border: 2rpx solid $color-divider;
+    border-radius: $radius-control;
+    font-size: 28rpx;
+    font-weight: 400;
+    color: $outdoor-ink;
     line-height: 1.5;
     box-sizing: border-box;
   }
 
   &__actions {
     display: flex;
-    margin: 32rpx -32rpx 0;
-    border-top: 2rpx solid $color-divider;
+    gap: $space-2;
+    margin-top: $space-4;
   }
 
   &__btn {
@@ -1191,76 +1250,77 @@ onMounted(() => {
     display: flex;
     align-items: center;
     justify-content: center;
-    height: 96rpx;
-    font-size: 30rpx;
+    height: 80rpx;
+    border-radius: $radius-control;
+    font-size: 28rpx;
+    font-weight: 500;
+    line-height: 1.5;
+    border: none;
+    margin: 0;
+    padding: 0;
+    transition: opacity $duration-fast ease;
 
-    &--cancel {
-      color: $color-text-secondary;
-      border-right: 2rpx solid $color-divider;
+    &::after {
+      border: none;
     }
 
-    &--confirm {
-      color: #E05252;
-      font-weight: 600;
+    &--cancel {
+      background-color: $outdoor-bg;
+      color: $outdoor-text;
+      border: 2rpx solid $color-divider;
     }
 
     &--primary {
-      color: $color-primary;
-      font-weight: 600;
+      background-color: $outdoor-primary;
+      color: #ffffff;
+    }
+
+    &--danger {
+      background-color: #c75450;
+      color: #ffffff;
     }
 
     &--disabled {
-      opacity: 0.6;
+      opacity: 0.5;
     }
   }
 }
 
 /* ── 评价弹窗 ── */
-.review-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-color: rgba(0, 0, 0, 0.5);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 999;
-  padding: 32rpx;
-}
-
 .review-dialog {
   width: 100%;
   max-width: 600rpx;
-  background-color: $color-bg-card;
-  border-radius: 24rpx;
-  padding: 40rpx 32rpx;
-  box-shadow: 0 8rpx 32rpx rgba(0, 0, 0, 0.15);
+  background-color: $outdoor-card;
+  border-radius: $radius-card;
+  padding: $space-4;
+  box-sizing: border-box;
+  box-shadow: 0 16rpx 48rpx rgba(32, 51, 43, 0.14);
 }
 
 .review-dialog__title {
   display: block;
   font-size: 32rpx;
-  font-weight: 600;
-  color: $color-text-primary;
+  font-weight: 700;
+  color: $outdoor-ink;
   text-align: center;
-  margin-bottom: 32rpx;
+  line-height: 1.5;
+  margin-bottom: $space-4;
 }
 
 .rating-selector {
-  margin-bottom: 24rpx;
+  margin-bottom: $space-3;
 
   &__label {
     display: block;
     font-size: 26rpx;
-    color: $color-text-secondary;
-    margin-bottom: 12rpx;
+    color: $outdoor-text;
+    line-height: 1.5;
+    margin-bottom: $space-2;
   }
 
   &__stars {
     display: flex;
-    gap: 12rpx;
+    gap: $space-2;
     justify-content: center;
   }
 }
@@ -1271,74 +1331,85 @@ onMounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: transform 0.2s;
+  transition: transform $duration-fast ease;
 
   &__icon {
-    font-size: 40rpx;
+    font-size: 44rpx;
     color: $color-divider;
-    transition: color 0.2s;
+    transition: color $duration-fast ease;
   }
 
   &--active {
     transform: scale(1.1);
 
     .star-option__icon {
-      color: $color-rank-gold;
+      color: $outdoor-cta;
     }
   }
 }
 
 .review-input {
   width: 100%;
-  height: 200rpx;
-  padding: 16rpx;
-  background-color: $color-bg-page;
-  border-radius: 12rpx;
-  font-size: 26rpx;
-  color: $color-text-primary;
+  height: 192rpx;
+  padding: $space-3;
+  background-color: $outdoor-bg;
+  border: 2rpx solid $color-divider;
+  border-radius: $radius-control;
+  font-size: 28rpx;
+  font-weight: 400;
+  color: $outdoor-ink;
   line-height: 1.5;
   box-sizing: border-box;
-  margin-bottom: 12rpx;
+  margin-bottom: $space-1;
 }
 
 .review-placeholder {
-  color: $color-text-hint;
+  color: $outdoor-muted;
 }
 
 .char-count {
   display: block;
   text-align: right;
-  font-size: 22rpx;
-  color: $color-text-hint;
-  margin-bottom: 24rpx;
+  font-size: 24rpx;
+  color: $outdoor-muted;
+  line-height: 1.5;
+  margin-bottom: $space-3;
 }
 
 .review-actions {
   display: flex;
-  gap: 16rpx;
+  gap: $space-2;
 }
 
 .review-btn {
   flex: 1;
   height: 80rpx;
-  border-radius: 40rpx;
+  border-radius: $radius-control;
   border: none;
   font-size: 28rpx;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 80rpx;
+  margin: 0;
+  padding: 0;
+  transition: opacity $duration-fast ease;
+
+  &::after {
+    border: none;
+  }
 
   &--cancel {
-    background-color: $color-bg-page;
-    color: $color-text-secondary;
+    background-color: $outdoor-bg;
+    color: $outdoor-text;
+    border: 2rpx solid $color-divider;
   }
 
   &--submit {
-    background: linear-gradient(135deg, $color-primary 0%, #D4784E 100%);
+    background-color: $outdoor-primary;
     color: #ffffff;
   }
 
   &--disabled {
-    opacity: 0.6;
+    opacity: 0.5;
   }
 }
 </style>

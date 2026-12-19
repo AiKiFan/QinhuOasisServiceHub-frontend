@@ -6,7 +6,7 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { getAdminUsers, updateAdminUserRole, deleteAdminUser } from '@/api/admin'
-import { getUser } from '@/utils/auth'
+import { getUser, getUserId } from '@/utils/auth'
 import { t } from '@/utils/i18n'
 import SafeImage from '@/components/SafeImage/index.vue'
 
@@ -38,7 +38,7 @@ const loading = ref(false)
 const page = ref(1)
 const PAGE_SIZE = 20
 const hasMore = ref(false)
-const currentUserId = getUser()?.id ?? null
+const currentUserId = getUserId()
 
 /** 身份切换确认弹窗 */
 const showRoleConfirm = ref(false)
