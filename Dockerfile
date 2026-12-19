@@ -1,7 +1,7 @@
 # ================================================================
 # 前端镜像：多阶段构建
-#   builder 阶段用 Node 构建 H5，runtime 阶段用 Nginx 托管
-#   这台 Nginx 同时承担反向代理，因此不需要再单独起一个 nginx 容器
+#   builder 阶段用 Node 构建 H5，runtime 阶段用 Nginx 托管纯静态产物
+#   对外入口与 /api 反向代理由 deploy/nginx/gateway.conf 所在的网关容器承担
 #
 # 构建（由 deploy/docker-compose.yml 调用，也可手动执行）：
 #   docker build -f QinhuOasisServiceHub-frontend/Dockerfile \
