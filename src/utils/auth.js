@@ -27,6 +27,13 @@ function getUser() {
 }
 
 /**
+ * 获取用户 ID（兼容旧缓存中只有 id 的情况）
+ */
+function getUserId(user = getUser()) {
+  return user?.userId ?? user?.id ?? null
+}
+
+/**
  * 检查用户登录状态
  * @returns {boolean}
  */
@@ -123,6 +130,7 @@ function requireLogin() {
 export {
   getToken,
   getUser,
+  getUserId,
   isLoggedIn,
   logout,
   saveToken,
@@ -137,6 +145,7 @@ export {
 export default {
   getToken,
   getUser,
+  getUserId,
   isLoggedIn,
   logout,
   saveToken,

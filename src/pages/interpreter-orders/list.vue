@@ -12,11 +12,11 @@ import SafeImage from '@/components/SafeImage/index.vue'
 
 /** 订单状态枚举及显示映射（支持国际化） */
 const getOrderStatus = () => ({
-  0: { label: t('orders.status.pending'), color: '#FFB22C' },
-  1: { label: t('orders.status.accepted'), color: '#2196F3' },
-  2: { label: t('orders.status.inService'), color: '#4CAF50' },
-  3: { label: t('orders.status.completed'), color: '#9BA3AF' },
-  4: { label: t('orders.status.cancelled'), color: '#E05252' },
+  0: { label: t('orders.status.pending'), color: '#9A5B00', bg: '#FFF1CC', dot: '#F59E0B' },
+  1: { label: t('orders.status.accepted'), color: '#1D5FA8', bg: '#E3EFFC', dot: '#3B82F6' },
+  2: { label: t('orders.status.inService'), color: '#166B43', bg: '#DDF3E5', dot: '#22A35A' },
+  3: { label: t('orders.status.completed'), color: '#53645C', bg: '#EBF0ED', dot: '#8A9992' },
+  4: { label: t('orders.status.cancelled'), color: '#B83E37', bg: '#FBE7E5', dot: '#E05D55' },
 })
 
 /** 服务类型映射（支持国际化） */
@@ -207,6 +207,7 @@ onMounted(() => {
       title: t('common.tip'),
       content: t('orders.loginRequired'),
       confirmText: t('interpreter.goLogin'),
+      cancelText: t('common.cancel'),
       success(res) {
         if (res.confirm) {
           uni.navigateTo({ url: '/pages/login/index' })
@@ -254,8 +255,15 @@ onMounted(() => {
             <text class="order-no">{{ t('orders.orderNo') }}：{{ item.id }}</text>
             <view
               class="status-badge"
-              :style="{ backgroundColor: getOrderStatus()[item.status]?.color || '#9BA3AF' }"
+              :style="{
+                color: getOrderStatus()[item.status]?.color || '#53645C',
+                backgroundColor: getOrderStatus()[item.status]?.bg || '#EBF0ED'
+              }"
             >
+              <view
+                class="status-badge__dot"
+                :style="{ backgroundColor: getOrderStatus()[item.status]?.dot || '#8A9992' }"
+              />
               <text class="status-badge__text">
                 {{ getOrderStatus()[item.status]?.label || t('common.unknown') }}
               </text>
@@ -450,8 +458,11 @@ function formatEndTime(endIsoString, startIsoString) {
 
 .orders-list-page {
   min-height: 100vh;
-  background-color: $color-bg-page;
-  padding: 24rpx;
+  background-color: $outdoor-bg;
+  padding: $space-3;
+  padding-bottom: $space-8;
+  color: $outdoor-ink;
+  font-family: $outdoor-font;
 }
 
 /* ── 状态占位 ── */
@@ -459,69 +470,86 @@ function formatEndTime(endIsoString, startIsoString) {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding-top: 120rpx;
+  padding-top: $space-8 * 2;
 
   &__text {
     font-size: 28rpx;
-    color: $color-text-hint;
-    margin-bottom: 32rpx;
+    color: $outdoor-muted;
+    line-height: 1.5;
+    margin-bottom: $space-4;
   }
 
   &__retry-btn {
-    padding: 16rpx 48rpx;
-    background-color: $color-primary;
+    padding: 0 $space-6;
+    height: 80rpx;
+    line-height: 80rpx;
+    background-color: $outdoor-primary;
     color: #ffffff;
     font-size: 28rpx;
-    border-radius: 40rpx;
+    font-weight: 500;
+    border-radius: $radius-control;
     border: none;
+    transition: opacity $duration-fast ease;
   }
 }
 
 .empty {
   display: flex;
   justify-content: center;
-  padding-top: 120rpx;
+  padding-top: $space-8 * 2;
 
   &__text {
     font-size: 28rpx;
-    color: $color-text-hint;
+    color: $outdoor-muted;
+    line-height: 1.5;
   }
 }
 
 /* ── 列表容器 ── */
 .list {
-  padding-bottom: 24rpx;
+  padding-bottom: $space-3;
 }
 
 /* ── 订单卡片 ── */
 .order-card {
-  background-color: $color-bg-card;
-  border-radius: 20rpx;
-  padding: 32rpx;
-  margin-bottom: 20rpx;
-  box-shadow: 0 2rpx 16rpx rgba(232, 149, 109, 0.08);
+  background-color: $outdoor-card;
+  border-radius: $radius-card;
+  padding: $space-3;
+  margin-bottom: $space-3;
+  box-shadow: $shadow-card;
 }
 
 .card-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 24rpx;
+  margin-bottom: $space-3;
 }
 
 .order-no {
   font-size: 24rpx;
-  color: $color-text-hint;
+  color: $outdoor-muted;
+  line-height: 1.5;
 }
 
 .status-badge {
-  padding: 6rpx 16rpx;
-  border-radius: 20rpx;
+  display: flex;
+  align-items: center;
+  gap: $space-1;
+  padding: $space-1 $space-3;
+  border-radius: $radius-pill;
+
+  &__dot {
+    width: 12rpx;
+    height: 12rpx;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
 
   &__text {
-    font-size: 22rpx;
-    color: #ffffff;
-    font-weight: 600;
+    font-size: 24rpx;
+    font-weight: 700;
+    line-height: 1.5;
   }
 }
 
@@ -529,116 +557,133 @@ function formatEndTime(endIsoString, startIsoString) {
 .interpreter-info {
   display: flex;
   align-items: center;
-  padding: 20rpx;
-  background-color: $color-bg-page;
-  border-radius: 12rpx;
-  margin-bottom: 24rpx;
+  padding: $space-3;
+  background-color: $outdoor-bg;
+  border-radius: $radius-control;
+  margin-bottom: $space-3;
 }
 
 .interpreter-avatar {
   width: 80rpx;
   height: 80rpx;
   border-radius: 50%;
-  margin-right: 16rpx;
+  margin-right: $space-2;
 }
 
 .interpreter-detail {
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 6rpx;
+  gap: $space-1;
 }
 
 .interpreter-name {
   font-size: 28rpx;
-  font-weight: 600;
-  color: $color-text-primary;
+  font-weight: 700;
+  color: $outdoor-ink;
+  line-height: 1.5;
 }
 
 .service-type {
-  font-size: 22rpx;
-  color: $color-text-secondary;
+  font-size: 24rpx;
+  color: $outdoor-text;
+  line-height: 1.5;
 }
 
 .card-arrow {
   font-size: 32rpx;
-  color: $color-text-hint;
+  color: $outdoor-muted;
 }
 
 /* ── 订单信息 ── */
 .order-info {
-  margin-bottom: 20rpx;
+  margin-bottom: $space-3;
 }
 
 .info-row {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  height: 56rpx;
+  min-height: 56rpx;
 
   &--last {
-    margin-bottom: 12rpx;
+    margin-bottom: $space-2;
   }
 
   &__label {
     font-size: 26rpx;
-    color: $color-text-secondary;
+    color: $outdoor-text;
+    line-height: 1.5;
   }
 
   &__value {
     font-size: 26rpx;
-    color: $color-text-primary;
+    font-weight: 500;
+    color: $outdoor-ink;
+    line-height: 1.5;
+    text-align: right;
 
     &.price {
-      font-size: 28rpx;
-      font-weight: 600;
-      color: $color-primary;
+      font-size: 30rpx;
+      font-weight: 700;
+      color: $outdoor-primary;
     }
   }
 }
 
 .remark-section {
-  padding: 16rpx;
-  background-color: $color-bg-page;
-  border-radius: 12rpx;
-  margin-bottom: 16rpx;
+  padding: $space-2 $space-3;
+  background-color: $outdoor-bg;
+  border-radius: $radius-control;
+  margin-bottom: $space-2;
 }
 
 .remark-label {
-  font-size: 22rpx;
-  color: $color-text-secondary;
-  margin-bottom: 6rpx;
+  display: block;
+  font-size: 24rpx;
+  color: $outdoor-text;
+  line-height: 1.5;
+  margin-bottom: $space-1;
 }
 
 .remark-text {
+  display: block;
   font-size: 26rpx;
-  color: $color-text-primary;
-  line-height: 1.6;
+  color: $outdoor-ink;
+  line-height: 1.5;
 }
 
 /* ── 操作按钮 ── */
 .card-actions {
   display: flex;
-  gap: 16rpx;
-  margin-bottom: 16rpx;
+  gap: $space-2;
+  margin-bottom: $space-2;
 }
 
 .action-btn {
   flex: 1;
   height: 72rpx;
-  border-radius: 36rpx;
+  border-radius: $radius-control;
   border: none;
   font-size: 26rpx;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 72rpx;
+  margin: 0;
+  padding: 0;
+  transition: opacity $duration-fast ease;
+
+  &::after {
+    border: none;
+  }
 
   &--cancel {
-    background-color: #E05252;
-    color: #ffffff;
+    background-color: $outdoor-card;
+    color: #c75450;
+    border: 2rpx solid #eec7c5;
   }
 
   &--review {
-    background-color: $color-primary;
+    background-color: $outdoor-primary;
     color: #ffffff;
   }
 }
@@ -647,92 +692,97 @@ function formatEndTime(endIsoString, startIsoString) {
   text-align: center;
 
   &__text {
-    font-size: 22rpx;
-    color: $color-text-hint;
+    font-size: 24rpx;
+    color: $outdoor-muted;
+    line-height: 1.5;
   }
 }
 
 /* ── 加载更多 ── */
-.load-more {
-  text-align: center;
-  padding: 32rpx 0;
-
-  &__text {
-    font-size: 26rpx;
-    color: $color-primary;
-  }
-}
-
-.loading-more {
-  text-align: center;
-  padding: 32rpx 0;
-
-  &__text {
-    font-size: 26rpx;
-    color: $color-text-hint;
-  }
-}
-
+.load-more,
+.loading-more,
 .no-more {
   text-align: center;
-  padding: 32rpx 0;
-
-  &__text {
-    font-size: 26rpx;
-    color: $color-text-hint;
-  }
+  padding: $space-4 0;
 }
 
-/* ── 取消弹窗 ── */
-.confirm-mask {
+.load-more__text {
+  font-size: 26rpx;
+  color: $outdoor-primary;
+  line-height: 1.5;
+}
+
+.loading-more__text,
+.no-more__text {
+  font-size: 26rpx;
+  color: $outdoor-muted;
+  line-height: 1.5;
+}
+
+/* ── 弹窗通用遮罩 ── */
+.confirm-mask,
+.review-overlay {
   position: fixed;
-  top: 0; left: 0; right: 0; bottom: 0;
-  background-color: rgba(0, 0, 0, 0.4);
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(32, 51, 43, 0.45);
   display: flex;
   align-items: center;
   justify-content: center;
   z-index: 999;
+  padding: $space-4;
+  box-sizing: border-box;
 }
 
+/* ── 取消弹窗 ── */
 .cancel-dialog {
-  width: 600rpx;
-  background-color: $color-bg-card;
-  border-radius: 24rpx;
-  overflow: hidden;
+  width: 100%;
+  max-width: 600rpx;
+  background-color: $outdoor-card;
+  border-radius: $radius-card;
+  padding: $space-4;
+  box-sizing: border-box;
+  box-shadow: 0 16rpx 48rpx rgba(32, 51, 43, 0.14);
 
   &__title {
     display: block;
     text-align: center;
     font-size: 32rpx;
-    font-weight: 600;
-    color: $color-text-primary;
-    padding: 48rpx 40rpx 16rpx;
+    font-weight: 700;
+    color: $outdoor-ink;
+    line-height: 1.5;
+    margin-bottom: $space-2;
   }
 
   &__hint {
     display: block;
     text-align: center;
-    font-size: 24rpx;
-    color: $color-text-hint;
-    padding: 0 40rpx 24rpx;
+    font-size: 26rpx;
+    color: $outdoor-text;
+    line-height: 1.5;
+    margin-bottom: $space-3;
   }
 
   &__input {
-    width: calc(100% - 80rpx);
-    height: 200rpx;
-    margin: 0 40rpx;
-    padding: 16rpx;
-    background-color: $color-bg-page;
-    border-radius: 12rpx;
+    width: 100%;
+    height: 176rpx;
+    padding: $space-3;
+    background-color: $outdoor-bg;
+    border: 2rpx solid $color-divider;
+    border-radius: $radius-control;
     font-size: 28rpx;
-    color: $color-text-primary;
+    font-weight: 400;
+    color: $outdoor-ink;
+    line-height: 1.5;
     box-sizing: border-box;
   }
 
   &__actions {
     display: flex;
-    border-top: 2rpx solid $color-divider;
-    margin-top: 32rpx;
+    gap: $space-2;
+    margin-top: $space-4;
   }
 
   &__btn {
@@ -740,67 +790,60 @@ function formatEndTime(endIsoString, startIsoString) {
     display: flex;
     align-items: center;
     justify-content: center;
-    height: 96rpx;
-    font-size: 30rpx;
+    height: 80rpx;
+    border-radius: $radius-control;
+    font-size: 28rpx;
+    font-weight: 500;
+    line-height: 1.5;
 
     &--cancel {
-      color: $color-text-secondary;
-      border-right: 2rpx solid $color-divider;
+      background-color: $outdoor-bg;
+      color: $outdoor-text;
+      border: 2rpx solid $color-divider;
     }
 
     &--confirm {
-      color: #E05252;
-      font-weight: 600;
+      background-color: #c75450;
+      color: #ffffff;
     }
   }
 }
 
 /* ── 评价弹窗 ── */
-.review-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-color: rgba(0, 0, 0, 0.5);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 999;
-  padding: 32rpx;
-}
-
 .review-dialog {
   width: 100%;
   max-width: 600rpx;
-  background-color: $color-bg-card;
-  border-radius: 24rpx;
-  padding: 40rpx 32rpx;
-  box-shadow: 0 8rpx 32rpx rgba(0, 0, 0, 0.15);
+  background-color: $outdoor-card;
+  border-radius: $radius-card;
+  padding: $space-4;
+  box-sizing: border-box;
+  box-shadow: 0 16rpx 48rpx rgba(32, 51, 43, 0.14);
 }
 
 .review-dialog__title {
   display: block;
   font-size: 32rpx;
-  font-weight: 600;
-  color: $color-text-primary;
+  font-weight: 700;
+  color: $outdoor-ink;
   text-align: center;
-  margin-bottom: 32rpx;
+  line-height: 1.5;
+  margin-bottom: $space-4;
 }
 
 .rating-selector {
-  margin-bottom: 24rpx;
+  margin-bottom: $space-3;
 
   &__label {
     display: block;
     font-size: 26rpx;
-    color: $color-text-secondary;
-    margin-bottom: 12rpx;
+    color: $outdoor-text;
+    line-height: 1.5;
+    margin-bottom: $space-2;
   }
 
   &__stars {
     display: flex;
-    gap: 12rpx;
+    gap: $space-2;
     justify-content: center;
   }
 }
@@ -811,74 +854,85 @@ function formatEndTime(endIsoString, startIsoString) {
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: transform 0.2s;
+  transition: transform $duration-fast ease;
 
   &__icon {
-    font-size: 40rpx;
+    font-size: 44rpx;
     color: $color-divider;
-    transition: color 0.2s;
+    transition: color $duration-fast ease;
   }
 
   &--active {
     transform: scale(1.1);
 
     .star-option__icon {
-      color: $color-rank-gold;
+      color: $outdoor-cta;
     }
   }
 }
 
 .review-input {
   width: 100%;
-  height: 200rpx;
-  padding: 16rpx;
-  background-color: $color-bg-page;
-  border-radius: 12rpx;
-  font-size: 26rpx;
-  color: $color-text-primary;
+  height: 192rpx;
+  padding: $space-3;
+  background-color: $outdoor-bg;
+  border: 2rpx solid $color-divider;
+  border-radius: $radius-control;
+  font-size: 28rpx;
+  font-weight: 400;
+  color: $outdoor-ink;
   line-height: 1.5;
   box-sizing: border-box;
-  margin-bottom: 12rpx;
+  margin-bottom: $space-1;
 }
 
 .review-placeholder {
-  color: $color-text-hint;
+  color: $outdoor-muted;
 }
 
 .char-count {
   display: block;
   text-align: right;
-  font-size: 22rpx;
-  color: $color-text-hint;
-  margin-bottom: 24rpx;
+  font-size: 24rpx;
+  color: $outdoor-muted;
+  line-height: 1.5;
+  margin-bottom: $space-3;
 }
 
 .review-actions {
   display: flex;
-  gap: 16rpx;
+  gap: $space-2;
 }
 
 .review-btn {
   flex: 1;
   height: 80rpx;
-  border-radius: 40rpx;
+  border-radius: $radius-control;
   border: none;
   font-size: 28rpx;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 80rpx;
+  margin: 0;
+  padding: 0;
+  transition: opacity $duration-fast ease;
+
+  &::after {
+    border: none;
+  }
 
   &--cancel {
-    background-color: $color-bg-page;
-    color: $color-text-secondary;
+    background-color: $outdoor-bg;
+    color: $outdoor-text;
+    border: 2rpx solid $color-divider;
   }
 
   &--submit {
-    background: linear-gradient(135deg, $color-primary 0%, #D4784E 100%);
+    background-color: $outdoor-primary;
     color: #ffffff;
   }
 
   &--disabled {
-    opacity: 0.6;
+    opacity: 0.5;
   }
 }
 </style>

@@ -7,7 +7,7 @@ import { ref, onMounted } from 'vue'
 import TabBar from '@/components/TabBar/index.vue'
 import AppNavBar from '@/components/AppNavBar/index.vue'
 import AppButton from '@/components/AppButton/index.vue'
-import { isLoggedIn, getUser, saveUser, logout, isAdmin as checkIsAdmin } from '@/utils/auth'
+import { isLoggedIn, getUser, getUserId, saveUser, logout, isAdmin as checkIsAdmin } from '@/utils/auth'
 import { getMyProfile } from '@/api/user'
 import { getMyProfile as getInterpreterProfile } from '@/api/interpreter'
 import { onShow } from '@dcloudio/uni-app'
@@ -56,7 +56,7 @@ async function init() {
     const fresh = await getMyProfile()
     userInfo.value = fresh
     isAdmin.value = fresh.role === 2 || fresh.role === 'admin'
-    saveUser(fresh)
+    saveUser({ ...fresh, userId: getUserId(fresh) })
   } catch {
     // 网络失败时降级使用缓存，不弹错误
   }
