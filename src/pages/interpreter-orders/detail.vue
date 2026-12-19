@@ -4,7 +4,14 @@
 -->
 <script setup>
 import { ref, computed, onMounted } from 'vue'
-import { getInterpreterOrderDetail, cancelInterpreterOrder, confirmInterpreterPayment } from '@/api/interpreter-order'
+import {
+  getInterpreterOrderDetail,
+  cancelInterpreterOrder,
+  confirmInterpreterPayment,
+  acceptInterpreterOrder,
+  rejectInterpreterOrder,
+  completeInterpreterOrder,
+} from '@/api/interpreter-order'
 import { postComment, COMMENT_TARGET_TYPE } from '@/api/comment'
 import { isLoggedIn, getUser } from '@/utils/auth'
 import { t } from '@/utils/i18n'
@@ -34,6 +41,11 @@ const cancelDialog = ref({
   reason: '',
   submitting: false,
 })
+
+/** 讲解员接单/拒单/完成服务弹窗状态 */
+const acceptDialog = ref({ visible: false, submitting: false })
+const rejectDialog = ref({ visible: false, reason: '', submitting: false })
+const completeDialog = ref({ visible: false, submitting: false })
 
 /** 订单状态映射 */
 const getOrderStatus = () => ({
@@ -91,6 +103,56 @@ const canConfirmPayment = computed(() =>
   && [1, 2, 3].includes(detail.value?.status)
   && !(Number(detail.value?.paidAmount) > 0)
 )
+
+/** 讲解员是否可标记服务完成：已接单或服务中 */
+const canCompleteService = computed(() =>
+  isOrderInterpreter.value && [1, 2].includes(detail.value?.status)
+)
+
+async function handleAcceptOrder() {
+  if (!detail.value?.id || acceptDialog.value.submitting) return
+  acceptDialog.value.submitting = true
+  try {
+    await acceptInterpreterOrder(detail.value.id)
+    uni.showToast({ title: t('orders.acceptSuccess'), icon: 'success' })
+    acceptDialog.value.visible = false
+    loadDetail()
+  } catch {
+    // 错误已在 request.js 中处理
+  } finally {
+    acceptDialog.value.submitting = false
+  }
+}
+
+async function handleRejectOrder() {
+  if (!detail.value?.id || rejectDialog.value.submitting) return
+  rejectDialog.value.submitting = true
+  try {
+    await rejectInterpreterOrder(detail.value.id, rejectDialog.value.reason.trim() || undefined)
+    uni.showToast({ title: t('orders.rejectSuccess'), icon: 'success' })
+    rejectDialog.value.visible = false
+    loadDetail()
+  } catch {
+    // 错误已在 request.js 中处理
+  } finally {
+    rejectDialog.value.submitting = false
+  }
+}
+
+async function handleCompleteOrder() {
+  if (!detail.value?.id || completeDialog.value.submitting) return
+  completeDialog.value.submitting = true
+  try {
+    await completeInterpreterOrder(detail.value.id)
+    uni.showToast({ title: t('orders.completeSuccess'), icon: 'success' })
+    completeDialog.value.visible = false
+    loadDetail()
+  } catch {
+    // 错误已在 request.js 中处理
+  } finally {
+    completeDialog.value.submitting = false
+  }
+}
 
 /** 确认收款弹窗 */
 const paymentDialog = ref({ visible: false, submitting: false })
@@ -342,8 +404,26 @@ onMounted(() => {
         <text class="order-no">{{ t('orders.orderNo') }}：{{ detail.id }}</text>
       </view>
 
-      <!-- 译员信息 -->
-      <view class="card-section">
+      <!-- 下单游客信息（讲解员视角） -->
+      <view v-if="isOrderInterpreter" class="card-section">
+        <text class="section-title">{{ t('orders.touristInfo') }}</text>
+        <view class="interpreter-card">
+          <SafeImage
+            class="interpreter-avatar"
+            :src="detail.userAvatar"
+            mode="aspectFill"
+          />
+          <view class="interpreter-info">
+            <text class="interpreter-name">{{ detail.userNickname || '-' }}</text>
+            <text v-if="detail.userPhone || detail.userEmail" class="service-type">
+              {{ detail.userPhone || detail.userEmail }}
+            </text>
+          </view>
+        </view>
+      </view>
+
+      <!-- 译员信息（游客视角） -->
+      <view v-else class="card-section">
         <text class="section-title">{{ t('orders.goToInterpreter') }}</text>
         <view class="interpreter-card" @tap="goToInterpreter">
           <SafeImage
@@ -352,7 +432,7 @@ onMounted(() => {
             mode="aspectFill"
           />
           <view class="interpreter-info">
-            <text class="interpreter-name">{{ detail.interpreterName }}</text>
+            <text class="interpreter-name">{{ detail.interpreterName || detail.interpreterNickname }}</text>
             <text class="service-type">{{ getServiceTypeLabel()[detail.serviceType] }}</text>
           </view>
           <text class="card-arrow">›</text>
@@ -472,15 +552,32 @@ onMounted(() => {
 
       <!-- 操作按钮 -->
       <view class="action-section">
-        <!-- 待接单状态：可取消 -->
-        <view v-if="detail.status === 0" class="action-row">
+        <!-- 讲解员视角：待接单可拒单/接单 -->
+        <view v-if="isOrderInterpreter && detail.status === 0" class="action-row action-row--split">
+          <button class="action-btn action-btn--reject" @tap="rejectDialog.visible = true">
+            {{ t('orders.rejectBtn') }}
+          </button>
+          <button class="action-btn action-btn--accept" @tap="acceptDialog.visible = true">
+            {{ t('orders.acceptBtn') }}
+          </button>
+        </view>
+
+        <!-- 讲解员视角：已接单/服务中可完成服务 -->
+        <view v-if="canCompleteService" class="action-row">
+          <button class="action-btn action-btn--accept" @tap="completeDialog.visible = true">
+            {{ t('orders.completeBtn') }}
+          </button>
+        </view>
+
+        <!-- 游客视角：待接单状态可取消 -->
+        <view v-if="!isOrderInterpreter && detail.status === 0" class="action-row">
           <button class="action-btn action-btn--cancel" @tap="openCancelDialog">
             {{ t('orders.cancelBtn') }}
           </button>
         </view>
-        
-        <!-- 已完成状态：可评价 -->
-        <view v-if="detail.status === 3" class="action-row">
+
+        <!-- 游客视角：已完成状态可评价 -->
+        <view v-if="!isOrderInterpreter && detail.status === 3" class="action-row">
           <button class="action-btn action-btn--review" @tap="openReviewDialog">
             {{ t('orders.reviewBtn') }}
           </button>
@@ -521,6 +618,72 @@ onMounted(() => {
             @tap="handleConfirmPayment"
           >
             <text>{{ paymentDialog.submitting ? t('common.submitting') : t('common.confirm') }}</text>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 接单确认弹窗 -->
+    <view v-if="acceptDialog.visible" class="cancel-overlay" @tap.self="acceptDialog.visible = false">
+      <view class="cancel-dialog">
+        <text class="cancel-dialog__title">{{ t('orders.acceptBtn') }}</text>
+        <text class="cancel-dialog__hint">{{ t('orders.acceptConfirmContent') }}</text>
+        <view class="cancel-dialog__actions">
+          <view class="cancel-dialog__btn cancel-dialog__btn--cancel" @tap="acceptDialog.visible = false">
+            <text>{{ t('common.cancel') }}</text>
+          </view>
+          <view
+            class="cancel-dialog__btn cancel-dialog__btn--primary"
+            :class="{ 'cancel-dialog__btn--disabled': acceptDialog.submitting }"
+            @tap="handleAcceptOrder"
+          >
+            <text>{{ acceptDialog.submitting ? t('common.submitting') : t('orders.acceptBtn') }}</text>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 拒单理由弹窗 -->
+    <view v-if="rejectDialog.visible" class="cancel-overlay" @tap.self="rejectDialog.visible = false">
+      <view class="cancel-dialog">
+        <text class="cancel-dialog__title">{{ t('orders.rejectBtn') }}</text>
+        <text class="cancel-dialog__hint">{{ t('orders.rejectReasonHint') }}</text>
+        <textarea
+          class="cancel-dialog__input"
+          v-model="rejectDialog.reason"
+          :placeholder="t('orders.rejectReasonPlaceholder')"
+          :maxlength="200"
+        />
+        <view class="cancel-dialog__actions">
+          <view class="cancel-dialog__btn cancel-dialog__btn--cancel" @tap="rejectDialog.visible = false">
+            <text>{{ t('common.cancel') }}</text>
+          </view>
+          <view
+            class="cancel-dialog__btn cancel-dialog__btn--confirm"
+            :class="{ 'cancel-dialog__btn--disabled': rejectDialog.submitting }"
+            @tap="handleRejectOrder"
+          >
+            <text>{{ rejectDialog.submitting ? t('common.submitting') : t('orders.rejectBtn') }}</text>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 完成服务确认弹窗 -->
+    <view v-if="completeDialog.visible" class="cancel-overlay" @tap.self="completeDialog.visible = false">
+      <view class="cancel-dialog">
+        <text class="cancel-dialog__title">{{ t('orders.completeBtn') }}</text>
+        <text class="cancel-dialog__hint">{{ t('orders.completeConfirmContent') }}</text>
+        <view class="cancel-dialog__actions">
+          <view class="cancel-dialog__btn cancel-dialog__btn--cancel" @tap="completeDialog.visible = false">
+            <text>{{ t('common.cancel') }}</text>
+          </view>
+          <view
+            class="cancel-dialog__btn cancel-dialog__btn--primary"
+            :class="{ 'cancel-dialog__btn--disabled': completeDialog.submitting }"
+            @tap="handleCompleteOrder"
+          >
+            <text>{{ completeDialog.submitting ? t('common.submitting') : t('common.confirm') }}</text>
           </view>
         </view>
       </view>
@@ -841,6 +1004,15 @@ onMounted(() => {
 
 .action-row {
   margin-bottom: 16rpx;
+
+  &--split {
+    display: flex;
+    gap: 16rpx;
+
+    .action-btn {
+      flex: 1;
+    }
+  }
 }
 
 .action-btn {
@@ -854,6 +1026,17 @@ onMounted(() => {
 
   &--cancel {
     background-color: #E05252;
+    color: #ffffff;
+  }
+
+  &--reject {
+    background-color: #F5F5F5;
+    color: #E05252;
+    border: 2rpx solid #E05252;
+  }
+
+  &--accept {
+    background: linear-gradient(135deg, $color-primary 0%, #D4784E 100%);
     color: #ffffff;
   }
 
@@ -1018,6 +1201,11 @@ onMounted(() => {
 
     &--confirm {
       color: #E05252;
+      font-weight: 600;
+    }
+
+    &--primary {
+      color: $color-primary;
       font-weight: 600;
     }
 

@@ -2,7 +2,49 @@
  * 管理端相关接口（role=2 管理员专用）
  * @author AiKiFan
  */
-import { get, post, put, del, getApiBaseUrl } from '@/utils/request'
+import { get, post, put, del } from '@/utils/request'
+import { uploadImage } from '@/utils/upload'
+
+export { uploadImage }
+
+/**
+ * ───────────────────────────── 用户管理 ─────────────────────────────
+ */
+
+/**
+ * 管理员分页获取用户列表
+ * 接口：GET /api/admin/users?keyword=&role=&page=1&size=20
+ * @param {Object} [params={}]
+ * @param {string} [params.keyword] - 用户名/昵称/手机号/邮箱
+ * @param {number} [params.role] - 角色：0=游客 1=学生译员 2=管理员
+ * @param {number} [params.page=1]
+ * @param {number} [params.size=20]
+ * @returns {Promise<{total:number, list:Array}>}
+ */
+export function getAdminUsers(params = {}) {
+  return get('/admin/users', params)
+}
+
+/**
+ * 管理员切换用户角色（仅支持 0=游客 / 1=学生译员）
+ * 接口：PUT /api/admin/users/{id}/role
+ * @param {number|string} id - 目标用户 ID
+ * @param {number} role - 0=游客 1=学生译员
+ * @returns {Promise<null>}
+ */
+export function updateAdminUserRole(id, role) {
+  return put(`/admin/users/${id}/role`, { role })
+}
+
+/**
+ * 管理员软删除用户
+ * 接口：DELETE /api/admin/users/{id}
+ * @param {number|string} id - 目标用户 ID
+ * @returns {Promise<null>}
+ */
+export function deleteAdminUser(id) {
+  return del(`/admin/users/${id}`)
+}
 
 /**
  * 获取译员申请列表
@@ -183,37 +225,3 @@ export function updateScenicSpotStatus(id, status) {
   return put(`/scenic-spots/admin/${id}/status`, { status })
 }
 
-/**
- * 上传图片
- * 接口：POST /api/files/upload
- * @param {string} filePath - 文件临时路径
- * @returns {Promise<{url:string}>}
- */
-export function uploadImage(filePath) {
-  const uploadUrl = `${getApiBaseUrl()}/files/upload`
-  return new Promise((resolve, reject) => {
-    uni.uploadFile({
-      url: uploadUrl,
-      filePath,
-      name: 'file',
-      header: {
-        Authorization: `Bearer ${uni.getStorageSync('token') || ''}`,
-      },
-      success(res) {
-        try {
-          const data = JSON.parse(res.data)
-          if (data.code === 200) {
-            resolve(data.data)
-          } else {
-            reject(new Error(data.message || 'Upload failed'))
-          }
-        } catch {
-          reject(new Error('Parse response failed'))
-        }
-      },
-      fail(err) {
-        reject(err)
-      },
-    })
-  })
-}

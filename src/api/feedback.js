@@ -2,8 +2,8 @@
  * 投诉建议相关接口
  * @author AiKiFan
  */
-import { post, get, put, getApiBaseUrl } from '@/utils/request'
-import { getToken } from '@/utils/auth'
+import { post, get, put } from '@/utils/request'
+import { uploadImage } from '@/utils/upload'
 
 /**
  * 提交投诉建议（用户端）
@@ -22,38 +22,13 @@ export function submitFeedback(data, idempotencyKey) {
 }
 
 /**
- * 上传反馈图片
+ * 上传反馈图片（自动压缩并限制大小）
  * 接口：POST /api/files/upload（FileController）
  * @param {string} filePath - 文件本地路径
- * @returns {Promise<{url:string, originalName:string, size:number}>}
+ * @returns {Promise<{url:string, originalName:string, size:number, compressedFilePath:string}>}
  */
 export function uploadFeedbackImage(filePath) {
-  const uploadUrl = `${getApiBaseUrl()}/files/upload`
-  return new Promise((resolve, reject) => {
-    uni.uploadFile({
-      url: uploadUrl,
-      filePath,
-      name: 'file',
-      header: {
-        Authorization: `Bearer ${getToken()}`,
-      },
-      success(res) {
-        try {
-          const data = JSON.parse(res.data)
-          if (data.code === 200) {
-            resolve(data.data)
-          } else {
-            reject(new Error(data.message || '上传失败'))
-          }
-        } catch {
-          reject(new Error('解析响应失败'))
-        }
-      },
-      fail(err) {
-        reject(err)
-      },
-    })
-  })
+  return uploadImage(filePath)
 }
 
 /**

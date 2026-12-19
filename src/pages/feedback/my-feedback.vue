@@ -147,7 +147,7 @@ function chooseImage() {
       uni.showLoading({ title: t('common.uploading') })
       Promise.all(res.tempFilePaths.map(async (fp) => {
         const r = await uploadFeedbackImage(fp)
-        await saveImageCache(r.url, fp)
+        await saveImageCache(r.url, r.compressedFilePath || fp)
         return r
       }))
         .then(results => {

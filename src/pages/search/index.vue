@@ -9,6 +9,8 @@ import { searchRestaurants, searchInterpreters } from '@/api/search'
 import { searchScenicSpots } from '@/api/scenic'
 import { getLanguage, t } from '@/utils/i18n'
 import TabBar from '@/components/TabBar/index.vue'
+import AppNavBar from '@/components/AppNavBar/index.vue'
+import AppButton from '@/components/AppButton/index.vue'
 import SafeImage from '@/components/SafeImage/index.vue'
 
 /** 搜索类型 */
@@ -329,6 +331,7 @@ onMounted(() => {
 
 <template>
   <view class="search-page">
+    <AppNavBar :title="t('page.search.title')" :show-back="false" />
     <!-- 搜索类型筛选 -->
     <view class="type-filter-wrapper">
       <scroll-view class="type-filter" scroll-x enable-flex scroll-with-animation>
@@ -347,7 +350,7 @@ onMounted(() => {
     <!-- 搜索框 -->
     <view class="search-bar">
       <view class="search-bar__input-wrap">
-        <text class="search-bar__icon">🔍</text>
+        <image class="search-bar__icon" src="/static/icons/tabbar/search-outdoor.svg" mode="aspectFit" />
         <input
           class="search-bar__input"
           v-model="keyword"
@@ -370,7 +373,7 @@ onMounted(() => {
         class="suggestion-item"
         @tap="selectSuggestion(word)"
       >
-        <text class="suggestion-item__icon">🔍</text>
+        <text class="suggestion-item__icon">→</text>
         <text class="suggestion-item__text">{{ word }}</text>
       </view>
     </view>
@@ -383,15 +386,15 @@ onMounted(() => {
     <!-- 加载失败 -->
     <view v-else-if="hasError" class="status">
       <text class="status__text">{{ t('common.loadFailed') }}</text>
-      <button class="status__retry-btn" @tap="performSearch(true)">{{ t('common.retry') }}</button>
+      <AppButton class="status__retry-btn" size="sm" pill @tap="performSearch(true)">{{ t('common.retry') }}</AppButton>
     </view>
 
     <!-- 热门搜索 -->
     <view v-if="!keyword && searchResults.length === 0 && !showSuggestions" class="hot-section">
-      <text class="hot-title">🔥 {{ t('search.hotSearch') }}</text>
+      <text class="hot-title">{{ t('search.hotSearch') }}</text>
       <view class="hot-list">
         <view v-for="word in hotSearchKeywords" :key="word" class="hot-item" @tap="searchHistoryWord(word)">
-          <text class="hot-item__icon">🔍</text>
+          <text class="hot-item__icon">↗</text>
           <text class="hot-item__text">{{ word }}</text>
         </view>
       </view>
@@ -491,391 +494,4 @@ onMounted(() => {
   </view>
 </template>
 
-<style lang="scss" scoped>
-@import '@/uni.scss';
-
-.search-page {
-  min-height: 100vh;
-  background-color: $color-bg-page;
-  padding-bottom: 120rpx;
-}
-
-/* ── 类型筛选 ── */
-.type-filter-wrapper {
-  background-color: $color-bg-card;
-  border-bottom: 2rpx solid $color-divider;
-  padding: 20rpx 0;
-}
-
-.type-filter {
-  display: flex;
-  padding: 0 24rpx;
-  white-space: nowrap;
-
-  /* 隐藏滚动条但保持滚动功能 */
-  &::-webkit-scrollbar {
-    display: none;
-  }
-}
-
-.type-item {
-  display: inline-flex;
-  justify-content: center;
-  align-items: center;
-  padding: 8rpx 20rpx;
-  border-radius: 20rpx;
-  border: 1rpx solid transparent;
-  margin-right: 12rpx;
-  flex-shrink: 0;
-
-  &:last-child {
-    margin-right: 0;
-  }
-
-  &__text {
-    font-size: 26rpx;
-    color: $color-text-secondary;
-    white-space: nowrap;
-    line-height: 1.4;
-  }
-
-  &--active {
-    border-color: $color-primary;
-    background-color: $color-primary-light;
-
-    & .type-item__text {
-      color: $color-primary;
-      font-weight: 600;
-    }
-  }
-}
-
-/* ── 搜索框 ── */
-.search-bar {
-  padding: 24rpx 32rpx;
-  background-color: $color-bg-card;
-  border-bottom: 2rpx solid $color-divider;
-
-  &__input-wrap {
-    display: flex;
-    align-items: center;
-    background-color: $color-bg-page;
-    border-radius: 44rpx;
-    padding: 0 24rpx;
-    gap: 12rpx;
-  }
-
-  &__icon { font-size: 32rpx; }
-
-  &__input { flex: 1; height: 72rpx; font-size: 28rpx; }
-
-  &__clear { font-size: 32rpx; color: $color-text-hint; padding: 8rpx; }
-}
-
-.search-placeholder { color: $color-text-hint; }
-
-/* ── 搜索建议 ── */
-.suggestions-section { background-color: $color-bg-card; }
-.suggestion-item {
-  display: flex;
-  align-items: center;
-  gap: 16rpx;
-  padding: 24rpx 32rpx;
-  border-bottom: 2rpx solid $color-divider;
-  &__icon { font-size: 26rpx; color: $color-text-hint; }
-  &__text { font-size: 26rpx; color: $color-text-primary; }
-}
-
-/* ── 状态占位 ── */
-.status {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding-top: 120rpx;
-
-  &__text { font-size: 28rpx; color: $color-text-hint; }
-
-  &__retry-btn {
-    margin-top: 32rpx;
-    padding: 16rpx 48rpx;
-    background-color: $color-primary;
-    color: #ffffff;
-    font-size: 28rpx;
-    border-radius: 40rpx;
-    border: none;
-  }
-}
-
-.empty {
-  display: flex;
-  justify-content: center;
-  padding-top: 120rpx;
-  &__text { font-size: 28rpx; color: $color-text-hint; }
-}
-
-/* ── 热门搜索 ── */
-.hot-section { padding: 32rpx; }
-.hot-title {
-  display: block;
-  font-size: 24rpx;
-  color: $color-text-hint;
-  margin-bottom: 16rpx;
-}
-.hot-list { display: flex; flex-wrap: wrap; gap: 12rpx; }
-.hot-item {
-  display: flex;
-  align-items: center;
-  gap: 6rpx;
-  padding: 12rpx 20rpx;
-  background-color: $color-bg-card;
-  border-radius: 32rpx;
-  border: 2rpx solid $color-divider;
-  &__icon { font-size: 22rpx; }
-  &__text { font-size: 26rpx; color: $color-text-secondary; }
-}
-
-/* ── 搜索历史 ── */
-.history-section { padding: 32rpx; }
-.history-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 16rpx;
-}
-.history-title {
-  font-size: 24rpx;
-  color: $color-text-hint;
-  font-weight: 500;
-}
-.history-clear {
-  font-size: 22rpx;
-  color: $color-text-hint;
-  padding: 4rpx 12rpx;
-  border: 1rpx solid $color-divider;
-  border-radius: 20rpx;
-}
-.history-list { display: flex; flex-wrap: wrap; gap: 12rpx; }
-.history-item {
-  display: flex;
-  align-items: center;
-  gap: 8rpx;
-  padding: 12rpx 20rpx;
-  background-color: $color-bg-card;
-  border-radius: 32rpx;
-  border: 2rpx solid $color-divider;
-
-  &__text { font-size: 26rpx; color: $color-text-secondary; }
-  &__delete { font-size: 20rpx; color: $color-text-hint; padding-left: 4rpx; }
-}
-
-/* ── 自定义确认弹窗 ── */
-.confirm-mask {
-  position: fixed;
-  top: 0; left: 0; right: 0; bottom: 0;
-  background-color: rgba(0, 0, 0, 0.4);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 999;
-}
-
-.confirm-dialog {
-  width: 560rpx;
-  background-color: $color-bg-card;
-  border-radius: 24rpx;
-  overflow: hidden;
-
-  &__title {
-    display: block;
-    text-align: center;
-    font-size: 32rpx;
-    font-weight: 600;
-    color: $color-text-primary;
-    padding: 48rpx 40rpx 16rpx;
-  }
-
-  &__content {
-    display: block;
-    text-align: center;
-    font-size: 26rpx;
-    color: $color-text-secondary;
-    padding: 0 40rpx 48rpx;
-    line-height: 1.6;
-  }
-
-  &__actions {
-    display: flex;
-    border-top: 2rpx solid $color-divider;
-  }
-
-  &__btn {
-    flex: 1;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    height: 96rpx;
-    font-size: 30rpx;
-
-    &--cancel {
-      color: $color-text-secondary;
-      border-right: 2rpx solid $color-divider;
-    }
-
-    &--confirm {
-      color: #E05252;
-      font-weight: 600;
-    }
-  }
-}
-
-/* ── 搜索结果 ── */
-.result-list { padding: 24rpx; }
-
-/* 餐厅卡片 */
-.restaurant-card {
-  display: flex;
-  background-color: $color-bg-card;
-  border-radius: 20rpx;
-  margin-bottom: 20rpx;
-  padding: 20rpx;
-  box-shadow: 0 2rpx 16rpx rgba(232, 149, 109, 0.08);
-
-  &__cover {
-    flex-shrink: 0;
-    width: 140rpx;
-    height: 100rpx;
-    border-radius: 12rpx;
-    margin-right: 16rpx;
-  }
-
-  &__info {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 8rpx;
-  }
-
-  &__name {
-    font-size: 30rpx;
-    font-weight: 600;
-    color: $color-text-primary;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  &__meta { display: flex; gap: 16rpx; }
-
-  &__category {
-    font-size: 22rpx;
-    color: $color-primary;
-    background-color: $color-primary-light;
-    padding: 4rpx 12rpx;
-    border-radius: 16rpx;
-  }
-
-  &__rating { font-size: 24rpx; color: $color-rank-gold; }
-}
-
-/* 译员卡片 */
-.interpreter-card {
-  display: flex;
-  background-color: $color-bg-card;
-  border-radius: 20rpx;
-  margin-bottom: 20rpx;
-  padding: 20rpx;
-  box-shadow: 0 2rpx 16rpx rgba(232, 149, 109, 0.08);
-
-  &__avatar {
-    flex-shrink: 0;
-    width: 80rpx;
-    height: 80rpx;
-    border-radius: 50%;
-    margin-right: 16rpx;
-  }
-
-  &__info {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 8rpx;
-  }
-
-  &__name { font-size: 28rpx; font-weight: 600; color: $color-text-primary; }
-  &__school { font-size: 22rpx; color: $color-text-hint; }
-  &__meta { display: flex; gap: 16rpx; }
-  &__rating { font-size: 22rpx; color: $color-rank-gold; }
-  &__price { font-size: 22rpx; color: $color-primary; font-weight: 500; }
-}
-
-/* 景点卡片 */
-.scenic-card {
-  display: flex;
-  background-color: $color-bg-card;
-  border-radius: 20rpx;
-  margin-bottom: 20rpx;
-  padding: 20rpx;
-  box-shadow: 0 2rpx 16rpx rgba(67, 160, 71, 0.1);
-
-  &__cover {
-    flex-shrink: 0;
-    width: 140rpx;
-    height: 100rpx;
-    border-radius: 12rpx;
-    margin-right: 16rpx;
-  }
-
-  &__info {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 8rpx;
-  }
-
-  &__name {
-    font-size: 28rpx;
-    font-weight: 600;
-    color: $color-text-primary;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  &__desc {
-    font-size: 22rpx;
-    color: $color-text-secondary;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  &__meta { display: flex; gap: 16rpx; }
-  &__rating { font-size: 22rpx; color: $color-rank-gold; }
-  &__price { font-size: 22rpx; color: #43A047; font-weight: 500; }
-}
-
-/* ── 加载更多 ── */
-.load-more {
-  display: flex;
-  justify-content: center;
-  padding: 32rpx 0;
-  &__text {
-    font-size: 26rpx;
-    color: $color-primary;
-    font-weight: 500;
-    padding: 12rpx 48rpx;
-    border: 2rpx solid $color-primary;
-    border-radius: 40rpx;
-  }
-}
-
-.no-more {
-  display: flex;
-  justify-content: center;
-  padding: 24rpx 0;
-  &__text { font-size: 24rpx; color: $color-text-hint; }
-}
-</style>
+<style lang="scss" scoped src="./outdoor.scss" />

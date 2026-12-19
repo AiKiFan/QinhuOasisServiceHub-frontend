@@ -3,9 +3,17 @@
   @author AiKiFan
 -->
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { register } from '@/api/auth'
 import { t, toggleLanguage } from '@/utils/i18n'
+import {
+  validatePassword,
+  validateConfirmPassword,
+  createDebouncer,
+  PASSWORD_MIN_LEN,
+  PASSWORD_MAX_LEN,
+} from '@/utils/password'
+import PasswordInput from '@/components/PasswordInput/index.vue'
 
 /** 语言切换并刷新页面 */
 function switchLang() {
@@ -26,6 +34,19 @@ const submitting = ref(false)
 const showErrorHint = ref(false)
 const errorMessage = ref('')
 
+/** 密码失焦校验状态 */
+const passwordError = ref('')
+const confirmPwdError = ref('')
+
+const passwordDebouncer = createDebouncer(300)
+const confirmPwdDebouncer = createDebouncer(300)
+
+const passwordErrorText = computed(() => {
+  if (!passwordError.value) return ''
+  const n = passwordError.value === 'auth.passwordTooLong' ? PASSWORD_MAX_LEN : PASSWORD_MIN_LEN
+  return t(passwordError.value, { n })
+})
+
 /** 显示错误弹窗 */
 function showErrorDialog(msg) {
   errorMessage.value = msg
@@ -33,14 +54,63 @@ function showErrorDialog(msg) {
 }
 
 /** 校验常量 */
-const USERNAME_MIN_LEN = 3
-const PASSWORD_MIN_LEN = 8
-/** 密码须同时含字母与数字，与后端 RegisterReq 的校验保持一致 */
-const PASSWORD_RE = /^(?=.*[A-Za-z])(?=.*\d).+$/
+const USERNAME_MIN_LEN = 4
+const USERNAME_MAX_LEN = 20
+/** 与后端 RegisterReq 保持一致：4~20 位字母、数字或下划线 */
+const USERNAME_RE = /^[a-zA-Z0-9_]+$/
 /** 手机号：中国大陆号段 */
 const PHONE_RE = /^1[3-9]\d{9}$/
 /** 邮箱：宽松但足够的格式校验，最终以后端为准 */
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+function validateUsernameField() {
+  const value = username.value.trim()
+  if (value.length < USERNAME_MIN_LEN || value.length > USERNAME_MAX_LEN || !USERNAME_RE.test(value)) {
+    return t('auth.usernameInvalid')
+  }
+  return ''
+}
+
+function runPasswordValidation() {
+  passwordDebouncer.cancel()
+  const result = validatePassword(password.value)
+  passwordError.value = result.errorKey || ''
+  return result.valid
+}
+
+function runConfirmPwdValidation() {
+  confirmPwdDebouncer.cancel()
+  const result = validateConfirmPassword(password.value, confirmPwd.value)
+  confirmPwdError.value = result.errorKey || ''
+  return result.valid
+}
+
+function onUsernameBlur() {
+  const message = validateUsernameField()
+  if (message) uni.showToast({ title: message, icon: 'none' })
+}
+
+function onPasswordBlur() {
+  runPasswordValidation()
+}
+
+function onPasswordInput() {
+  passwordError.value = ''
+  passwordDebouncer.run(runPasswordValidation)
+  // 密码变化后，若确认密码已填写则同步重新比对
+  if (confirmPwd.value) {
+    confirmPwdDebouncer.run(runConfirmPwdValidation)
+  }
+}
+
+function onConfirmPwdBlur() {
+  runConfirmPwdValidation()
+}
+
+function onConfirmPwdInput() {
+  confirmPwdError.value = ''
+  confirmPwdDebouncer.run(runConfirmPwdValidation)
+}
 
 /**
  * 跳转登录页（已有账号 / 注册成功后）
@@ -55,20 +125,19 @@ function goLogin() {
 async function handleRegister() {
   if (submitting.value) return
 
-  if (username.value.trim().length < USERNAME_MIN_LEN) {
-    showErrorDialog(t('auth.usernameTooShort', { n: USERNAME_MIN_LEN }))
+  const usernameMessage = validateUsernameField()
+  if (usernameMessage) {
+    showErrorDialog(usernameMessage)
     return
   }
-  if (password.value.length < PASSWORD_MIN_LEN) {
-    showErrorDialog(t('auth.passwordTooShort', { n: PASSWORD_MIN_LEN }))
+  passwordError.value = ''
+  if (!runPasswordValidation()) {
+    showErrorDialog(passwordErrorText.value)
     return
   }
-  if (!PASSWORD_RE.test(password.value)) {
-    showErrorDialog(t('auth.passwordComplexity'))
-    return
-  }
-  if (password.value !== confirmPwd.value) {
-    showErrorDialog(t('auth.passwordMismatch'))
+  confirmPwdError.value = ''
+  if (!runConfirmPwdValidation()) {
+    showErrorDialog(t(confirmPwdError.value))
     return
   }
   // 手机号与邮箱是找回密码的唯一凭据，注册时必须填写
@@ -96,6 +165,8 @@ async function handleRegister() {
     showErrorDialog(e.message || t('auth.registerFailed'))
     password.value = ''
     confirmPwd.value = ''
+    passwordError.value = ''
+    confirmPwdError.value = ''
   } finally {
     submitting.value = false
   }
@@ -104,12 +175,22 @@ async function handleRegister() {
 onMounted(() => {
   uni.setNavigationBarTitle({ title: t('page.register.title') })
 })
+
+onUnmounted(() => {
+  passwordDebouncer.cancel()
+  confirmPwdDebouncer.cancel()
+})
 </script>
 
 <template>
   <view class="register-page">
     <view class="register-brand">
-      <text class="register-brand__logo">🏯</text>
+      <image
+        class="register-brand__logo"
+        src="/static/icons/brand/qinhu-mountain-mark.svg"
+        mode="aspectFit"
+        :aria-label="t('page.register.title')"
+      />
       <text class="register-brand__title">{{ t('auth.registerTitle') }}</text>
       <text class="register-brand__sub">{{ t('auth.registerSub') }}</text>
     </view>
@@ -124,7 +205,8 @@ onMounted(() => {
           class="register-field__input"
           :placeholder="t('auth.usernamePlaceholder')"
           placeholder-style="color:#B0A090"
-          maxlength="32"
+          maxlength="20"
+          @blur="onUsernameBlur"
         />
       </view>
 
@@ -143,28 +225,31 @@ onMounted(() => {
         <text class="register-field__label">
           {{ t('auth.password') }} <text class="register-field__required">*</text>
         </text>
-        <input
+        <PasswordInput
           v-model="password"
-          class="register-field__input"
           :placeholder="t('auth.registerPasswordPlaceholder')"
-          placeholder-style="color:#B0A090"
-          password
-          maxlength="50"
+          :invalid="Boolean(passwordError)"
+          @blur="onPasswordBlur"
+          @input="onPasswordInput"
         />
+        <text v-if="passwordError" class="register-field__error">{{ passwordErrorText }}</text>
+        <text v-else class="register-field__hint">{{ t('auth.passwordRuleHint') }}</text>
       </view>
 
       <view class="register-field">
         <text class="register-field__label">
           {{ t('auth.confirmPassword') }} <text class="register-field__required">*</text>
         </text>
-        <input
+        <PasswordInput
           v-model="confirmPwd"
-          class="register-field__input"
           :placeholder="t('auth.confirmPasswordPlaceholder')"
-          placeholder-style="color:#B0A090"
-          password
-          maxlength="50"
+          :invalid="Boolean(confirmPwdError)"
+          @blur="onConfirmPwdBlur"
+          @input="onConfirmPwdInput"
         />
+        <text v-if="confirmPwdError" class="register-field__error">
+          {{ t(confirmPwdError) }}
+        </text>
       </view>
 
       <!-- 手机号（找回密码凭据，必填） -->
@@ -247,9 +332,10 @@ onMounted(() => {
   margin-bottom: 48rpx;
 
   &__logo {
-    font-size: 80rpx;
-    line-height: 1;
-    margin-bottom: 12rpx;
+    width: 104rpx;
+    height: 104rpx;
+    margin-bottom: 16rpx;
+    border-radius: 28rpx;
   }
 
   &__title {
@@ -304,7 +390,15 @@ onMounted(() => {
     margin-top: 8rpx;
     font-size: 22rpx;
     color: $color-text-hint;
-    line-height: 1.4;
+    line-height: 1.5;
+  }
+
+  &__error {
+    display: block;
+    margin-top: 8rpx;
+    font-size: 22rpx;
+    color: #E05252;
+    line-height: 1.5;
   }
 }
 

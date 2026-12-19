@@ -15,17 +15,17 @@
 /* 需色变量 */
 
 /* 行为相关颜色 */
-$uni-color-primary: #007aff;
-$uni-color-success: #4cd964;
-$uni-color-warning: #f0ad4e;
-$uni-color-error: #dd524d;
+$uni-color-primary: #2F6B55;
+$uni-color-success: #2F6B55;
+$uni-color-warning: #E07A3F;
+$uni-color-error: #C75450;
 
 /* 文字基本颜色 */
-$uni-text-color: #333; // 基本色
+$uni-text-color: #20332B; // 基本色
 $uni-text-color-inverse: #fff; // 反色
-$uni-text-color-grey: #999; // 辅助灰色，如加载更多的提示信息
-$uni-text-color-placeholder: #808080;
-$uni-text-color-disable: #c0c0c0;
+$uni-text-color-grey: #89978F; // 辅助灰色，如加载更多的提示信息
+$uni-text-color-placeholder: #89978F;
+$uni-text-color-disable: #B5C0BA;
 
 /* 背景颜色 */
 $uni-bg-color: #fff;
@@ -75,25 +75,58 @@ $uni-font-size-subtitle: 18px;
 $uni-color-paragraph: #3f536e; // 文章段落颜色
 $uni-font-size-paragraph: 15px;
 
-/* ── 暖墨风主题色（沁湖驿站云服务平台） ── */
+/* ── 现代山野自然向导：全局设计 token ── */
 /* @author AiKiFan */
 
-/* 主色：温暖珊瑚橙 */
-$color-primary: #E8956D;
-/* 主色浅版，用于标签背景 */
-$color-primary-light: rgba(232, 149, 109, 0.12);
+$outdoor-bg: #F6F8F6;
+$outdoor-primary: #2F6B55;
+$outdoor-secondary: #6F93A8;
+$outdoor-sand: #E8DFD0;
+$outdoor-cta: #E07A3F;
+$outdoor-ink: #20332B;
+$outdoor-text: #53645C;
+$outdoor-muted: #89978F;
+$outdoor-card: #FFFFFF;
+$outdoor-radius: 32rpx;
+$outdoor-font: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif;
+/* 仅标题与品牌使用；全部走系统字体，不增加小程序字体包体积 */
+$outdoor-font-display: 'Avenir Next', 'Futura', 'Century Gothic', 'PingFang SC', 'Microsoft YaHei', sans-serif;
 
-/* 排名徽章颜色 */
+/* 4px 基准网格（750 设计稿下 8rpx = 4px） */
+$space-1: 8rpx;
+$space-2: 16rpx;
+$space-3: 24rpx;
+$space-4: 32rpx;
+$space-5: 40rpx;
+$space-6: 48rpx;
+$space-8: 64rpx;
+$space-section: 64rpx;
+$space-page: 24rpx;
+$space-tab-bar: 160rpx;
+
+$radius-control: 24rpx;
+$radius-card: 32rpx;
+$radius-pill: 999rpx;
+$shadow-card: 0 12rpx 36rpx rgba(47, 107, 85, 0.07);
+$shadow-nav: 0 -8rpx 32rpx rgba(47, 107, 85, 0.06);
+$duration-fast: 150ms;
+$duration-base: 200ms;
+$duration-slow: 250ms;
+
+/* 兼容既有页面的语义变量，后续页面重构继续使用同一组 token */
+$color-primary: $outdoor-primary;
+$color-primary-light: rgba(47, 107, 85, 0.12);
+$color-accent: $outdoor-cta;
+
+/* 排名徽章属于数据语义，不作为页面装饰色 */
 $color-rank-gold: #FFB22C;
 $color-rank-silver: #9BA3AF;
 $color-rank-bronze: #C87941;
 
-/* 文字层次 */
-$color-text-primary: #2C1A0E;
-$color-text-secondary: #7A6055;
-$color-text-hint: #B0A090;
+$color-text-primary: $outdoor-ink;
+$color-text-secondary: $outdoor-text;
+$color-text-hint: $outdoor-muted;
 
-/* 背景 */
-$color-bg-page: #FFF8F0;
-$color-bg-card: #FFFFFF;
-$color-divider: #F0E6DC;
+$color-bg-page: $outdoor-bg;
+$color-bg-card: $outdoor-card;
+$color-divider: #E3EAE6;

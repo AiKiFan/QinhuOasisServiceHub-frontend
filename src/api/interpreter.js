@@ -3,7 +3,7 @@
  * @author AiKiFan
  */
 import { get, post } from '@/utils/request'
-import { getToken } from '@/utils/auth'
+import { uploadImage } from '@/utils/upload'
 
 /** 译员列表每页默认条数 */
 const DEFAULT_PAGE_SIZE = 10
@@ -59,35 +59,11 @@ export function updateMyApplication(data) {
 }
 
 /**
- * 上传译员资质证书（需要登录）
+ * 上传译员资质证书（需要登录，自动压缩并限制大小）
  * 接口：POST /api/interpreter/cert-upload
  * @param {string} filePath - 文件本地路径
- * @returns {Promise<{url:string, originalName:string, size:number}>}
+ * @returns {Promise<{url:string, originalName:string, size:number, compressedFilePath:string}>}
  */
 export function uploadInterpreterCert(filePath) {
-  return new Promise((resolve, reject) => {
-    uni.uploadFile({
-      url: '/api/interpreter/cert-upload',
-      filePath,
-      name: 'file',
-      header: {
-        Authorization: `Bearer ${getToken()}`,
-      },
-      success(res) {
-        try {
-          const data = JSON.parse(res.data)
-          if (data.code === 200) {
-            resolve(data.data)
-          } else {
-            reject(new Error(data.message || '上传失败'))
-          }
-        } catch {
-          reject(new Error('解析响应失败'))
-        }
-      },
-      fail(err) {
-        reject(err)
-      },
-    })
-  })
+  return uploadImage(filePath, { url: '/interpreter/cert-upload' })
 }

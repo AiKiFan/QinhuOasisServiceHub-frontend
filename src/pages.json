@@ -4,18 +4,18 @@
       "path": "pages/index/index",
       "style": {
         "navigationBarTitleText": "沁湖驿站",
-        "navigationBarBackgroundColor": "#E8956D",
-        "navigationBarTextStyle": "white",
-        "backgroundColor": "#FFF8F0"
+        "navigationStyle": "custom",
+        "backgroundColor": "#F6F8F6"
       }
     },
     {
       "path": "pages/search/index",
       "style": {
         "navigationBarTitleText": "搜索",
-        "navigationBarBackgroundColor": "#E8956D",
-        "navigationBarTextStyle": "white",
-        "backgroundColor": "#FFF8F0",
+        "navigationStyle": "custom",
+        "navigationBarBackgroundColor": "#F6F8F6",
+        "navigationBarTextStyle": "black",
+        "backgroundColor": "#F6F8F6",
         "enablePullDownRefresh": true
       }
     },
@@ -23,18 +23,20 @@
       "path": "pages/favorites/index",
       "style": {
         "navigationBarTitleText": "我的收藏",
-        "navigationBarBackgroundColor": "#E8956D",
-        "navigationBarTextStyle": "white",
-        "backgroundColor": "#FFF8F0"
+        "navigationStyle": "custom",
+        "navigationBarBackgroundColor": "#F6F8F6",
+        "navigationBarTextStyle": "black",
+        "backgroundColor": "#F6F8F6"
       }
     },
     {
       "path": "pages/rank/index",
       "style": {
         "navigationBarTitleText": "人气餐厅榜",
-        "navigationBarBackgroundColor": "#E8956D",
-        "navigationBarTextStyle": "white",
-        "backgroundColor": "#FFF8F0",
+        "navigationStyle": "custom",
+        "navigationBarBackgroundColor": "#F6F8F6",
+        "navigationBarTextStyle": "black",
+        "backgroundColor": "#F6F8F6",
         "enablePullDownRefresh": true
       }
     },
@@ -42,54 +44,55 @@
       "path": "pages/profile/index",
       "style": {
         "navigationBarTitleText": "个人中心",
-        "navigationBarBackgroundColor": "#E8956D",
-        "navigationBarTextStyle": "white",
-        "backgroundColor": "#FFF8F0"
+        "navigationStyle": "custom",
+        "navigationBarBackgroundColor": "#F6F8F6",
+        "navigationBarTextStyle": "black",
+        "backgroundColor": "#F6F8F6"
       }
     },
     {
       "path": "pages/login/index",
       "style": {
         "navigationBarTitleText": "登录",
-        "navigationBarBackgroundColor": "#E8956D",
-        "navigationBarTextStyle": "white",
-        "backgroundColor": "#FFF8F0"
+        "navigationBarBackgroundColor": "#F6F8F6",
+        "navigationBarTextStyle": "black",
+        "backgroundColor": "#F6F8F6"
       }
     },
     {
       "path": "pages/register/index",
       "style": {
         "navigationBarTitleText": "注册",
-        "navigationBarBackgroundColor": "#E8956D",
-        "navigationBarTextStyle": "white",
-        "backgroundColor": "#FFF8F0"
+        "navigationBarBackgroundColor": "#F6F8F6",
+        "navigationBarTextStyle": "black",
+        "backgroundColor": "#F6F8F6"
       }
     },
     {
       "path": "pages/forgot-password/index",
       "style": {
         "navigationBarTitleText": "找回密码",
-        "navigationBarBackgroundColor": "#E8956D",
-        "navigationBarTextStyle": "white",
-        "backgroundColor": "#FFF8F0"
+        "navigationBarBackgroundColor": "#F6F8F6",
+        "navigationBarTextStyle": "black",
+        "backgroundColor": "#F6F8F6"
       }
     },
     {
       "path": "pages/account-security/index",
       "style": {
         "navigationBarTitleText": "账户安全",
-        "navigationBarBackgroundColor": "#E8956D",
-        "navigationBarTextStyle": "white",
-        "backgroundColor": "#FFF8F0"
+        "navigationBarBackgroundColor": "#F6F8F6",
+        "navigationBarTextStyle": "black",
+        "backgroundColor": "#F6F8F6"
       }
     },
     {
       "path": "pages/restaurant/list",
       "style": {
         "navigationBarTitleText": "餐厅列表",
-        "navigationBarBackgroundColor": "#E8956D",
-        "navigationBarTextStyle": "white",
-        "backgroundColor": "#FFF8F0",
+        "navigationBarBackgroundColor": "#F6F8F6",
+        "navigationBarTextStyle": "black",
+        "backgroundColor": "#F6F8F6",
         "enablePullDownRefresh": true
       }
     },
@@ -97,126 +100,135 @@
       "path": "pages/restaurant/detail",
       "style": {
         "navigationBarTitleText": "餐厅详情",
-        "navigationBarBackgroundColor": "#E8956D",
-        "navigationBarTextStyle": "white",
-        "backgroundColor": "#FFF8F0"
+        "navigationBarBackgroundColor": "#F6F8F6",
+        "navigationBarTextStyle": "black",
+        "backgroundColor": "#F6F8F6"
       }
     },
     {
       "path": "pages/interpreter/list",
       "style": {
         "navigationBarTitleText": "译员服务",
-        "navigationBarBackgroundColor": "#E8956D",
-        "navigationBarTextStyle": "white",
-        "backgroundColor": "#FFF8F0"
+        "navigationBarBackgroundColor": "#F6F8F6",
+        "navigationBarTextStyle": "black",
+        "backgroundColor": "#F6F8F6"
       }
     },
     {
       "path": "pages/interpreter/detail",
       "style": {
         "navigationBarTitleText": "译员详情",
-        "navigationBarBackgroundColor": "#E8956D",
-        "navigationBarTextStyle": "white",
-        "backgroundColor": "#FFF8F0"
+        "navigationBarBackgroundColor": "#F6F8F6",
+        "navigationBarTextStyle": "black",
+        "backgroundColor": "#F6F8F6"
       }
     },
     {
       "path": "pages/interpreter/booking",
       "style": {
         "navigationBarTitleText": "预约译员",
-        "navigationBarBackgroundColor": "#E8956D",
-        "navigationBarTextStyle": "white",
-        "backgroundColor": "#FFF8F0"
+        "navigationBarBackgroundColor": "#F6F8F6",
+        "navigationBarTextStyle": "black",
+        "backgroundColor": "#F6F8F6"
       }
     },
     {
       "path": "pages/interpreter/apply",
       "style": {
         "navigationBarTitleText": "申请成为译员",
-        "navigationBarBackgroundColor": "#E8956D",
-        "navigationBarTextStyle": "white",
-        "backgroundColor": "#FFF8F0"
+        "navigationBarBackgroundColor": "#F6F8F6",
+        "navigationBarTextStyle": "black",
+        "backgroundColor": "#F6F8F6"
       }
     },
     {
       "path": "pages/interpreter/my-application",
       "style": {
         "navigationBarTitleText": "我的申请",
-        "navigationBarBackgroundColor": "#E8956D",
-        "navigationBarTextStyle": "white",
-        "backgroundColor": "#FFF8F0"
+        "navigationBarBackgroundColor": "#F6F8F6",
+        "navigationBarTextStyle": "black",
+        "backgroundColor": "#F6F8F6"
+      }
+    },
+    {
+      "path": "pages/admin/user-list",
+      "style": {
+        "navigationBarTitleText": "用户管理",
+        "navigationBarBackgroundColor": "#F6F8F6",
+        "navigationBarTextStyle": "black",
+        "backgroundColor": "#F6F8F6"
       }
     },
     {
       "path": "pages/admin/interpreter-review",
       "style": {
         "navigationBarTitleText": "译员审核",
-        "navigationBarBackgroundColor": "#E8956D",
-        "navigationBarTextStyle": "white",
-        "backgroundColor": "#FFF8F0"
+        "navigationBarBackgroundColor": "#F6F8F6",
+        "navigationBarTextStyle": "black",
+        "backgroundColor": "#F6F8F6"
       }
     },
     {
       "path": "pages/admin/interpreter-edit",
       "style": {
         "navigationBarTitleText": "编辑译员资料",
-        "navigationBarBackgroundColor": "#E8956D",
-        "navigationBarTextStyle": "white",
-        "backgroundColor": "#FFF8F0"
+        "navigationBarBackgroundColor": "#F6F8F6",
+        "navigationBarTextStyle": "black",
+        "backgroundColor": "#F6F8F6"
       }
     },
     {
       "path": "pages/admin/feedback-list",
       "style": {
         "navigationBarTitleText": "投诉建议",
-        "navigationBarBackgroundColor": "#E8956D",
-        "navigationBarTextStyle": "white",
-        "backgroundColor": "#FFF8F0"
+        "navigationBarBackgroundColor": "#F6F8F6",
+        "navigationBarTextStyle": "black",
+        "backgroundColor": "#F6F8F6"
       }
     },
     {
       "path": "pages/admin/feedback-detail",
       "style": {
         "navigationBarTitleText": "投诉详情",
-        "navigationBarBackgroundColor": "#E8956D",
-        "navigationBarTextStyle": "white",
-        "backgroundColor": "#FFF8F0"
+        "navigationBarBackgroundColor": "#F6F8F6",
+        "navigationBarTextStyle": "black",
+        "backgroundColor": "#F6F8F6"
       }
     },
     {
       "path": "pages/admin/restaurant-list",
       "style": {
         "navigationBarTitleText": "餐厅管理",
-        "navigationBarBackgroundColor": "#E8956D",
-        "navigationBarTextStyle": "white",
-        "backgroundColor": "#FFF8F0"
+        "navigationBarBackgroundColor": "#F6F8F6",
+        "navigationBarTextStyle": "black",
+        "backgroundColor": "#F6F8F6"
       }
     },
     {
       "path": "pages/admin/scenic-list",
       "style": {
         "navigationBarTitleText": "景点管理",
-        "navigationBarBackgroundColor": "#E8956D",
-        "navigationBarTextStyle": "white",
-        "backgroundColor": "#FFF8F0"
+        "navigationBarBackgroundColor": "#F6F8F6",
+        "navigationBarTextStyle": "black",
+        "backgroundColor": "#F6F8F6"
       }
     },
     {
       "path": "pages/restaurant/album",
       "style": {
         "navigationBarTitleText": "相册",
-        "navigationBarBackgroundColor": "#E8956D",
-        "navigationBarTextStyle": "white",
-        "backgroundColor": "#FFF8F0"
+        "navigationBarBackgroundColor": "#F6F8F6",
+        "navigationBarTextStyle": "black",
+        "backgroundColor": "#F6F8F6"
       }
     },
     {
       "path": "pages/interpreter-orders/list",
       "style": {
         "navigationBarTitleText": "我的订单",
-        "navigationBarBackgroundColor": "#E8956D",
-        "navigationBarTextStyle": "white",
-        "backgroundColor": "#FFF8F0",
+        "navigationBarBackgroundColor": "#F6F8F6",
+        "navigationBarTextStyle": "black",
+        "backgroundColor": "#F6F8F6",
         "enablePullDownRefresh": true
       }
     },
@@ -224,36 +236,36 @@
       "path": "pages/feedback/submit",
       "style": {
         "navigationBarTitleText": "投诉建议",
-        "navigationBarBackgroundColor": "#E8956D",
-        "navigationBarTextStyle": "white",
-        "backgroundColor": "#FFF8F0"
+        "navigationBarBackgroundColor": "#F6F8F6",
+        "navigationBarTextStyle": "black",
+        "backgroundColor": "#F6F8F6"
       }
     },
     {
       "path": "pages/feedback/my-feedback",
       "style": {
         "navigationBarTitleText": "我的投诉建议",
-        "navigationBarBackgroundColor": "#E8956D",
-        "navigationBarTextStyle": "white",
-        "backgroundColor": "#FFF8F0"
+        "navigationBarBackgroundColor": "#F6F8F6",
+        "navigationBarTextStyle": "black",
+        "backgroundColor": "#F6F8F6"
       }
     },
     {
       "path": "pages/interpreter-orders/detail",
       "style": {
         "navigationBarTitleText": "订单详情",
-        "navigationBarBackgroundColor": "#E8956D",
-        "navigationBarTextStyle": "white",
-        "backgroundColor": "#FFF8F0"
+        "navigationBarBackgroundColor": "#F6F8F6",
+        "navigationBarTextStyle": "black",
+        "backgroundColor": "#F6F8F6"
       }
     },
     {
       "path": "pages/interpreter-orders/received",
       "style": {
         "navigationBarTitleText": "接单管理",
-        "navigationBarBackgroundColor": "#E8956D",
-        "navigationBarTextStyle": "white",
-        "backgroundColor": "#FFF8F0",
+        "navigationBarBackgroundColor": "#F6F8F6",
+        "navigationBarTextStyle": "black",
+        "backgroundColor": "#F6F8F6",
         "enablePullDownRefresh": true
       }
     },
@@ -261,27 +273,27 @@
       "path": "pages/profile/edit",
       "style": {
         "navigationBarTitleText": "编辑资料",
-        "navigationBarBackgroundColor": "#E8956D",
-        "navigationBarTextStyle": "white",
-        "backgroundColor": "#FFF8F0"
+        "navigationBarBackgroundColor": "#F6F8F6",
+        "navigationBarTextStyle": "black",
+        "backgroundColor": "#F6F8F6"
       }
     },
     {
       "path": "pages/parking/detail",
       "style": {
         "navigationBarTitleText": "停车场详情",
-        "navigationBarBackgroundColor": "#E8956D",
-        "navigationBarTextStyle": "white",
-        "backgroundColor": "#FFF8F0"
+        "navigationBarBackgroundColor": "#F6F8F6",
+        "navigationBarTextStyle": "black",
+        "backgroundColor": "#F6F8F6"
       }
     },
     {
       "path": "pages/scenic/list",
       "style": {
         "navigationBarTitleText": "景点浏览",
-        "navigationBarBackgroundColor": "#E8956D",
-        "navigationBarTextStyle": "white",
-        "backgroundColor": "#FFF8F0",
+        "navigationBarBackgroundColor": "#F6F8F6",
+        "navigationBarTextStyle": "black",
+        "backgroundColor": "#F6F8F6",
         "enablePullDownRefresh": true
       }
     },
@@ -289,18 +301,18 @@
       "path": "pages/scenic/detail",
       "style": {
         "navigationBarTitleText": "景点详情",
-        "navigationBarBackgroundColor": "#E8956D",
-        "navigationBarTextStyle": "white",
-        "backgroundColor": "#FFF8F0"
+        "navigationBarBackgroundColor": "#F6F8F6",
+        "navigationBarTextStyle": "black",
+        "backgroundColor": "#F6F8F6"
       }
     },
     {
       "path": "pages/guide/list",
       "style": {
         "navigationBarTitleText": "攻略",
-        "navigationBarBackgroundColor": "#E8956D",
-        "navigationBarTextStyle": "white",
-        "backgroundColor": "#FFF8F0",
+        "navigationBarBackgroundColor": "#F6F8F6",
+        "navigationBarTextStyle": "black",
+        "backgroundColor": "#F6F8F6",
         "enablePullDownRefresh": true
       }
     },
@@ -308,43 +320,43 @@
       "path": "pages/guide/detail",
       "style": {
         "navigationBarTitleText": "攻略详情",
-        "navigationBarBackgroundColor": "#E8956D",
-        "navigationBarTextStyle": "white",
-        "backgroundColor": "#FFF8F0"
+        "navigationBarBackgroundColor": "#F6F8F6",
+        "navigationBarTextStyle": "black",
+        "backgroundColor": "#F6F8F6"
       }
     },
     {
       "path": "pages/guide/publish",
       "style": {
         "navigationBarTitleText": "发布攻略",
-        "navigationBarBackgroundColor": "#E8956D",
-        "navigationBarTextStyle": "white",
-        "backgroundColor": "#FFF8F0"
+        "navigationBarBackgroundColor": "#F6F8F6",
+        "navigationBarTextStyle": "black",
+        "backgroundColor": "#F6F8F6"
       }
     },
     {
       "path": "pages/guide/my",
       "style": {
         "navigationBarTitleText": "我的攻略",
-        "navigationBarBackgroundColor": "#E8956D",
-        "navigationBarTextStyle": "white",
-        "backgroundColor": "#FFF8F0"
+        "navigationBarBackgroundColor": "#F6F8F6",
+        "navigationBarTextStyle": "black",
+        "backgroundColor": "#F6F8F6"
       }
     },
     {
       "path": "pages/admin/guide-moderation",
       "style": {
         "navigationBarTitleText": "攻略管理",
-        "navigationBarBackgroundColor": "#E8956D",
-        "navigationBarTextStyle": "white",
-        "backgroundColor": "#FFF8F0"
+        "navigationBarBackgroundColor": "#F6F8F6",
+        "navigationBarTextStyle": "black",
+        "backgroundColor": "#F6F8F6"
       }
     }
   ],
   "globalStyle": {
-    "navigationBarTextStyle": "white",
-    "navigationBarBackgroundColor": "#E8956D",
-    "backgroundColor": "#FFF8F0",
+    "navigationBarTextStyle": "black",
+    "navigationBarBackgroundColor": "#F6F8F6",
+    "backgroundColor": "#F6F8F6",
     "animationType": "slide-in-right"
   }
 }

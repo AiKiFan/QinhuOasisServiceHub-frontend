@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title desc">
+  <title id="title">沁湖驿站 · 湖山晴光</title>
+  <desc id="desc">青绿渐变底色上的晴日、层叠山峰与清亮湖水品牌图标</desc>
+  <defs>
+    <linearGradient id="sky" x1="12" y1="6" x2="116" y2="122" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#00B98B" />
+      <stop offset="1" stop-color="#007E78" />
+    </linearGradient>
+    <linearGradient id="water" x1="28" y1="84" x2="100" y2="108" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#73E6FF" />
+      <stop offset="1" stop-color="#22C6E5" />
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="120" height="120" rx="32" fill="url(#sky)" />
+  <circle cx="86" cy="38" r="12" fill="#FFD95A" />
+  <path fill="#FFFFFF" d="M22 86 52 40l24 34 10-14 20 26Z" />
+  <path fill="#B9F4E4" d="M52 40 66 62l-8 6-10-10-8 10-6-6Z" opacity="0.9" />
+  <path fill="url(#water)" d="M24 88c9-6 15 6 24 0s15 6 24 0 15 6 32 0v14c-9 6-15-6-24 0s-15-6-24 0-15-6-24 0Z" />
+  <path d="M36 78c7-4 12 4 19 0s12 4 19 0 12 4 18 0" fill="none" stroke="#BDF4FF" stroke-width="4" stroke-linecap="round" opacity="0.85" />
+</svg>

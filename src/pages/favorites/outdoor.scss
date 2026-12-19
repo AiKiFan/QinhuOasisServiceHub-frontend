@@ -1,0 +1,233 @@
+@import '@/uni.scss';
+
+.favorites-page {
+  min-height: 100vh;
+  padding-bottom: $space-tab-bar;
+  padding-bottom: calc(#{$space-tab-bar} + constant(safe-area-inset-bottom));
+  padding-bottom: calc(#{$space-tab-bar} + env(safe-area-inset-bottom));
+  background-color: $outdoor-bg;
+  color: $outdoor-ink;
+  font-family: $outdoor-font;
+}
+
+.filter-tabs-wrapper {
+  padding: 24rpx 24rpx 8rpx;
+}
+
+.filter-tabs {
+  display: flex;
+  padding: 0;
+  white-space: nowrap;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.filter-tab {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  margin-right: 12rpx;
+  padding: 16rpx 28rpx;
+  border-radius: $radius-pill;
+  transition: color $duration-fast ease, background-color $duration-fast ease;
+
+  &__text {
+    color: $outdoor-text;
+    font-size: 26rpx;
+    line-height: 1.5;
+    white-space: nowrap;
+  }
+
+  &--active {
+    background-color: $color-primary-light;
+
+    .filter-tab__text {
+      color: $outdoor-primary;
+      font-weight: 600;
+    }
+  }
+}
+
+.loading,
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 64rpx 24rpx 0;
+  padding: 64rpx 32rpx;
+  border-radius: $radius-card;
+  background-color: $outdoor-card;
+  box-shadow: $shadow-card;
+
+  &__text {
+    color: $outdoor-text;
+    font-size: 28rpx;
+    line-height: 1.5;
+    text-align: center;
+  }
+}
+
+.empty {
+  &__mark {
+    margin-bottom: 24rpx;
+    color: $outdoor-primary;
+    font-size: 96rpx;
+    font-weight: 400;
+    line-height: 1;
+  }
+
+  &__btn {
+    margin-top: 32rpx;
+  }
+}
+
+.favorites-list {
+  padding: 24rpx;
+}
+
+.favorite-card {
+  display: flex;
+  align-items: center;
+  margin-bottom: 24rpx;
+  padding: 24rpx;
+  border-radius: $radius-card;
+  background-color: $outdoor-card;
+  box-shadow: $shadow-card;
+
+  &__cover {
+    flex-shrink: 0;
+    width: 160rpx;
+    height: 160rpx;
+    margin-right: 24rpx;
+    border-radius: $radius-control;
+    background-color: $outdoor-bg;
+  }
+
+  &__avatar {
+    flex-shrink: 0;
+    width: 112rpx;
+    height: 112rpx;
+    margin-right: 24rpx;
+    border-radius: 50%;
+    background-color: $outdoor-bg;
+  }
+
+  &__info {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    justify-content: center;
+    gap: 12rpx;
+    min-width: 0;
+  }
+
+  &__name {
+    overflow: hidden;
+    color: $outdoor-ink;
+    font-size: 30rpx;
+    font-weight: 600;
+    line-height: 1.4;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__category,
+  &__school {
+    display: -webkit-box;
+    overflow: hidden;
+    color: $outdoor-muted;
+    font-size: 23rpx;
+    line-height: 1.5;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  &__meta {
+    display: flex;
+    align-items: center;
+    gap: 16rpx;
+  }
+
+  &__rating {
+    color: #B7862E;
+    font-size: 23rpx;
+  }
+
+  &__price {
+    color: $outdoor-primary;
+    font-size: 24rpx;
+    font-weight: 600;
+  }
+
+  &__actions {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 64rpx;
+    height: 64rpx;
+    margin-left: 16rpx;
+    border-radius: 50%;
+    background-color: rgba(232, 223, 208, 0.5);
+  }
+
+  &__star {
+    color: #B7862E;
+    font-size: 36rpx;
+    line-height: 1;
+  }
+}
+
+.login-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  padding: 32rpx;
+  background-color: rgba(20, 35, 29, 0.48);
+}
+
+.login-dialog {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 600rpx;
+  padding: 48rpx 32rpx 32rpx;
+  border-radius: $radius-card;
+  background-color: $outdoor-card;
+  box-shadow: 0 24rpx 64rpx rgba(20, 35, 29, 0.18);
+  text-align: center;
+
+  &__icon {
+    width: 96rpx;
+    height: 96rpx;
+    margin: 0 auto 24rpx;
+    border-radius: 28rpx;
+    box-shadow: 0 8rpx 24rpx rgba(47, 107, 85, 0.12);
+  }
+
+  &__title {
+    display: block;
+    color: $outdoor-ink;
+    font-size: 34rpx;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  &__msg {
+    display: block;
+    margin: 16rpx 0 32rpx;
+    color: $outdoor-text;
+    font-size: 26rpx;
+    line-height: 1.5;
+  }
+
+  &__btn {
+    margin-top: 16rpx;
+  }
+}

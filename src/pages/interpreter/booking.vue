@@ -164,8 +164,11 @@ async function handleSubmit() {
       profileId: pageOptions.value.profileId,
       serviceType: form.value.serviceType,
       groupSize: form.value.groupSize,
-      startTime: new Date(startDateTime.value).toISOString(),
-      endTime: new Date(endDateTime.value).toISOString(),
+      // 后端是 LocalDateTime，按字面值解析。不能用 toISOString()：
+      // 它会按浏览器时区把本地时间换算成 UTC（东八区减 8 小时），
+      // 后端丢掉末尾的 Z 后直接存成 UTC 时间，下午就变成凌晨。
+      startTime: `${startDate.value}T${startTime.value}:00`,
+      endTime: `${endDate.value}T${endTime.value}:00`,
       remark: form.value.remark,
       phone: form.value.phone.trim() || undefined,
     }, idempotencyKey.value)
