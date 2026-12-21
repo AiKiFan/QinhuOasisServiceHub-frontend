@@ -53,6 +53,16 @@ export function cancelInterpreterOrder(id, reason) {
   return post(`/interpreter-orders/${id}/cancel`, { reason })
 }
 
+/** 对方同意或拒绝取消申请。 */
+export function respondOrderCancelRequest(id, approve) {
+  return post(`/interpreter-orders/${id}/cancel-request/respond`, { approve })
+}
+
+/** 申请人撤回取消申请。 */
+export function withdrawOrderCancelRequest(id) {
+  return post(`/interpreter-orders/${id}/cancel-request/withdraw`)
+}
+
 /**
  * 获取翻译订单详情
  * 接口：GET /api/interpreter-orders/{id}
@@ -67,7 +77,7 @@ export function getInterpreterOrderDetail(id) {
  * 获取译员收到的订单列表（译员端）
  * 接口：GET /api/interpreter-orders/received?status=&page=1&size=10
  * @param {Object} [params={}] - 查询参数
- * @param {number} [params.status] - 状态筛选：0=待接单 1=已接单 2=服务中 3=已完成 4=已取消
+ * @param {number} [params.status] - 状态筛选：0=待接单 1=待服务 2=服务中 3=已完成 4=已取消 7=取消待确认
  * @param {number} [params.page=1] - 页码
  * @param {number} [params.size=10] - 每页条数
  * @returns {Promise<{total:number, list:Array}>}

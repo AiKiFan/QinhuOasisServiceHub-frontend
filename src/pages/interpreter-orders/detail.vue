@@ -7,14 +7,19 @@ import { ref, computed, onMounted } from 'vue'
 import {
   getInterpreterOrderDetail,
   cancelInterpreterOrder,
+  respondOrderCancelRequest,
+  withdrawOrderCancelRequest,
   confirmInterpreterPayment,
   acceptInterpreterOrder,
   rejectInterpreterOrder,
   completeInterpreterOrder,
 } from '@/api/interpreter-order'
-import { postComment, COMMENT_TARGET_TYPE } from '@/api/comment'
+import { postComment, getCommentList, COMMENT_TARGET_TYPE } from '@/api/comment'
+import { uploadImage } from '@/utils/upload'
+import { parseReviewImages, findReviewForOrder } from '@/utils/review'
 import { isLoggedIn, getUser } from '@/utils/auth'
-import { isOrderInterpreter as checkOrderInterpreter, resolveOrderTotal } from '@/utils/order'
+import { isOrderInterpreter as checkOrderInterpreter, isOrderTourist, canTouristConfirmComplete,
+  canReviewOrder, resolveCancelAction, resolveOrderTotal } from '@/utils/order'
 import { t } from '@/utils/i18n'
 import SafeImage from '@/components/SafeImage/index.vue'
 
@@ -33,7 +38,10 @@ const reviewDialog = ref({
   visible: false,
   rating: 5,
   content: '',
+  images: [],
+  uploading: false,
   submitting: false,
+  loading: false,
 })
 
 /** 取消订单弹窗状态 */
@@ -47,14 +55,27 @@ const cancelDialog = ref({
 const acceptDialog = ref({ visible: false, submitting: false })
 const rejectDialog = ref({ visible: false, reason: '', submitting: false })
 const completeDialog = ref({ visible: false, submitting: false })
+/** 取消申请处理与页面其他订单确认弹窗共用暖色主题。 */
+const cancelResponseDialog = ref({ visible: false, approve: false, orderId: null, submitting: false })
+
+function openCancelResponseDialog(approve) {
+  if (!detail.value?.id || cancelAction.value !== 'RESPOND_CANCEL' || cancelResponseDialog.value.submitting) return
+  cancelResponseDialog.value = { visible: true, approve, orderId: detail.value.id, submitting: false }
+}
+
+function closeCancelResponseDialog() {
+  if (cancelResponseDialog.value.submitting) return
+  cancelResponseDialog.value.visible = false
+}
 
 /** 订单状态映射 */
 const getOrderStatus = () => ({
   0: { label: t('orders.status.pending'), color: '#9A5B00', bg: '#FFF1CC', dot: '#F59E0B' },
-  1: { label: t('orders.status.accepted'), color: '#1D5FA8', bg: '#E3EFFC', dot: '#3B82F6' },
+  1: { label: t('orders.status.upcoming'), color: '#1D5FA8', bg: '#E3EFFC', dot: '#3B82F6' },
   2: { label: t('orders.status.inService'), color: '#166B43', bg: '#DDF3E5', dot: '#22A35A' },
   3: { label: t('orders.status.completed'), color: '#53645C', bg: '#EBF0ED', dot: '#8A9992' },
   4: { label: t('orders.status.cancelled'), color: '#B83E37', bg: '#FBE7E5', dot: '#E05D55' },
+  7: { label: t('orders.status.cancelPending'), color: '#7652A0', bg: '#F0E9FA', dot: '#9B78C3' },
 })
 
 /** 服务类型映射 */
@@ -93,6 +114,10 @@ function goToInterpreter() {
 
 /** 当前登录用户是否为该订单的译员 */
 const isOrderInterpreter = computed(() => checkOrderInterpreter(getUser(), detail.value))
+const isTourist = computed(() => isOrderTourist(getUser(), detail.value))
+const cancelAction = computed(() => resolveCancelAction(getUser(), detail.value))
+const canTouristComplete = computed(() => canTouristConfirmComplete(getUser(), detail.value))
+const canCreateReview = computed(() => canReviewOrder(getUser(), detail.value))
 
 /** 译员是否还能确认收款：自己接的单 + 已成交 + 尚未确认过 */
 const canConfirmPayment = computed(() =>
@@ -231,8 +256,10 @@ async function handleCancelOrder() {
   if (!detail.value?.id || cancelDialog.value.submitting) return
   cancelDialog.value.submitting = true
   try {
+    if (!['DIRECT_CANCEL', 'REQUEST_CANCEL'].includes(cancelAction.value)) return
+    const requested = cancelAction.value === 'REQUEST_CANCEL'
     await cancelInterpreterOrder(detail.value.id, cancelDialog.value.reason.trim() || undefined)
-    uni.showToast({ title: t('orders.cancelled'), icon: 'success' })
+    uni.showToast({ title: t(requested ? 'orders.cancelRequestSent' : 'orders.cancelled'), icon: 'success' })
     cancelDialog.value.visible = false
     loadDetail()
   } catch {
@@ -242,22 +269,69 @@ async function handleCancelOrder() {
   }
 }
 
+async function handleRespondCancel() {
+  const dialog = cancelResponseDialog.value
+  if (!dialog.visible || dialog.submitting || dialog.orderId !== detail.value?.id
+      || cancelAction.value !== 'RESPOND_CANCEL') return
+  dialog.submitting = true
+  try {
+    await respondOrderCancelRequest(dialog.orderId, dialog.approve)
+    uni.showToast({ title: t(dialog.approve ? 'orders.cancelled' : 'orders.cancelRequestRejected'), icon: 'success' })
+    dialog.visible = false
+    await loadDetail()
+  } catch { /* request.js 已提示 */ }
+  finally { dialog.submitting = false }
+}
+
+async function handleWithdrawCancel() {
+  if (!detail.value?.id || cancelAction.value !== 'WITHDRAW_CANCEL') return
+  uni.showModal({ title: t('orders.withdrawCancel'), content: t('orders.withdrawCancelHint'),
+    success: async ({ confirm }) => {
+      if (!confirm) return
+      try {
+        await withdrawOrderCancelRequest(detail.value.id)
+        uni.showToast({ title: t('orders.cancelRequestWithdrawn'), icon: 'success' })
+        loadDetail()
+      } catch { /* request.js 已提示 */ }
+    },
+  })
+}
+
 /**
  * 打开评价弹窗
  */
-function openReviewDialog() {
-  reviewDialog.value = {
-    visible: true,
-    rating: 5,
-    content: '',
-    submitting: false,
+async function openReviewDialog() {
+  if (reviewDialog.value.loading || reviewDialog.value.visible) return
+  if (!canCreateReview.value && !(isTourist.value && detail.value?.status === 3
+      && Number(detail.value?.isCommented) === 1 && detail.value?.reviewEditable)) return
+  reviewDialog.value = { visible: false, rating: 5, content: '', images: [], uploading: false, submitting: false, loading: true }
+  if (Number(detail.value.isCommented) === 1) {
+    try {
+      const review = await findReviewForOrder(detail.value.id, (page, size) => getCommentList({
+        targetId: detail.value.profileId, targetType: COMMENT_TARGET_TYPE.INTERPRETER, page, size,
+      }))
+      if (!review) {
+        uni.showToast({ title: t('orders.reviewNotFound'), icon: 'none' })
+        reviewDialog.value.loading = false
+        return
+      }
+      reviewDialog.value.rating = Number(review.rating) || 5
+      reviewDialog.value.content = review.content || ''
+      reviewDialog.value.images = parseReviewImages(review.images)
+    } catch {
+      reviewDialog.value.loading = false
+      return
+    }
   }
+  reviewDialog.value.loading = false
+  reviewDialog.value.visible = true
 }
 
 /**
  * 关闭评价弹窗
  */
 function closeReviewDialog() {
+  if (reviewDialog.value.submitting || reviewDialog.value.uploading) return
   reviewDialog.value.visible = false
 }
 
@@ -268,10 +342,35 @@ function selectRating(rating) {
   reviewDialog.value.rating = rating
 }
 
+function chooseReviewImages() {
+  if (reviewDialog.value.uploading || reviewDialog.value.submitting) return
+  const remain = 3 - reviewDialog.value.images.length
+  if (remain <= 0) return
+  uni.chooseImage({
+    count: remain, sizeType: ['compressed'], sourceType: ['album', 'camera'],
+    success: async result => {
+      reviewDialog.value.uploading = true
+      try {
+        for (const path of result.tempFilePaths || []) {
+          const uploaded = await uploadImage(path)
+          if (uploaded?.url && reviewDialog.value.images.length < 3) reviewDialog.value.images.push(uploaded.url)
+        }
+      } catch (error) {
+        uni.showToast({ title: error.message || t('common.uploadFailed'), icon: 'none' })
+      } finally { reviewDialog.value.uploading = false }
+    },
+  })
+}
+
+function removeReviewImage(index) {
+  if (!reviewDialog.value.submitting && !reviewDialog.value.uploading) reviewDialog.value.images.splice(index, 1)
+}
+
 /**
  * 提交评价
  */
 async function submitReview() {
+  if (reviewDialog.value.uploading || reviewDialog.value.submitting || !detail.value?.profileId) return
   if (!reviewDialog.value.content.trim()) {
     uni.showToast({ title: t('interpreter.commentPlaceholder'), icon: 'none' })
     return
@@ -279,14 +378,16 @@ async function submitReview() {
   reviewDialog.value.submitting = true
   try {
     await postComment({
-      targetId: detail.value.interpreterId,
+      targetId: detail.value.profileId,
       targetType: COMMENT_TARGET_TYPE.INTERPRETER,
       orderId: detail.value.id,
       content: reviewDialog.value.content.trim(),
       rating: reviewDialog.value.rating,
+      images: reviewDialog.value.images,
     })
     uni.showToast({ title: t('interpreter.commentSuccess'), icon: 'success' })
-    closeReviewDialog()
+    // 提交成功后立即关闭弹窗：此时 submitting 仍为 true，不能走 closeReviewDialog 的防误触守卫
+    reviewDialog.value.visible = false
     loadDetail()
   } catch {
     // 错误已在 request.js 中处理
@@ -525,7 +626,7 @@ onMounted(() => {
               :class="detail.cancelledBy === 'interpreter' ? 'cancel-badge--interpreter' : 'cancel-badge--user'"
             >
               <text class="cancel-badge__text">
-                {{ detail.cancelledBy === 'interpreter' ? t('orders.cancelledByInterpreter') : t('orders.cancelledByUser') }}
+                {{ detail.cancelledBy === 'system' ? t('orders.cancelledBySystem') : detail.cancelledBy === 'interpreter' ? t('orders.cancelledByInterpreter') : t('orders.cancelledByUser') }}
               </text>
             </view>
           </view>
@@ -534,8 +635,18 @@ onMounted(() => {
             <text class="cancel-reason__label">
               {{ detail.cancelledBy === 'interpreter' ? t('orders.rejectReasonLabel') : t('orders.cancelReasonLabel') }}：
             </text>
-            <text class="cancel-reason__text">{{ detail.cancelReason }}</text>
+            <text class="cancel-reason__text">{{ detail.cancelReason === 'pending_timeout' ? t('orders.cancelledBySystem') : detail.cancelReason }}</text>
           </view>
+        </view>
+      </view>
+
+      <view v-if="detail.status === 7" class="card-section">
+        <text class="section-title">{{ t('orders.cancelRequestInfo') }}</text>
+        <view class="cancel-info-card">
+          <text>{{ detail.cancelRequestBy === 'user' ? t('orders.cancelRequestByUser') : t('orders.cancelRequestByInterpreter') }}</text>
+          <text v-if="detail.cancelRequestReason">{{ t('orders.cancelRequestReason') }}：{{ detail.cancelRequestReason }}</text>
+          <text v-if="detail.cancelRequestTime">{{ t('orders.cancelRequestTime') }}：{{ formatDateTime(detail.cancelRequestTime) }}</text>
+          <text>{{ t('orders.requestCancelHint') }}</text>
         </view>
       </view>
 
@@ -569,17 +680,24 @@ onMounted(() => {
           </button>
         </view>
 
-        <!-- 游客视角：待接单状态可取消 -->
-        <view v-if="!isOrderInterpreter && detail.status === 0" class="action-row">
+        <view v-if="canTouristComplete" class="action-row">
+          <button class="action-btn action-btn--accept" @tap="completeDialog.visible = true">{{ t('orders.confirmCompleteBtn') }}</button>
+        </view>
+        <view v-if="['DIRECT_CANCEL', 'REQUEST_CANCEL'].includes(cancelAction)" class="action-row">
           <button class="action-btn action-btn--cancel" @tap="openCancelDialog">
-            {{ t('orders.cancelBtn') }}
+            {{ t(cancelAction === 'REQUEST_CANCEL' ? 'orders.requestCancelBtn' : 'orders.cancelBtn') }}
           </button>
         </view>
-
-        <!-- 游客视角：已完成状态可评价 -->
-        <view v-if="!isOrderInterpreter && detail.status === 3" class="action-row">
-          <button class="action-btn action-btn--review" @tap="openReviewDialog">
-            {{ t('orders.reviewBtn') }}
+        <view v-if="cancelAction === 'WITHDRAW_CANCEL'" class="action-row">
+          <button class="action-btn action-btn--cancel" @tap="handleWithdrawCancel">{{ t('orders.withdrawCancel') }}</button>
+        </view>
+        <view v-if="cancelAction === 'RESPOND_CANCEL'" class="action-row action-row--split">
+          <button class="action-btn action-btn--accept" @tap="openCancelResponseDialog(true)">{{ t('orders.approveCancel') }}</button>
+          <button class="action-btn action-btn--cancel" @tap="openCancelResponseDialog(false)">{{ t('orders.rejectCancel') }}</button>
+        </view>
+        <view v-if="isTourist && (canCreateReview || (detail.status === 3 && Number(detail.isCommented) === 1 && detail.reviewEditable))" class="action-row">
+          <button class="action-btn action-btn--review" :disabled="reviewDialog.loading" @tap="openReviewDialog">
+            {{ t(Number(detail.isCommented) === 1 ? 'orders.editReview' : 'orders.reviewBtn') }}
           </button>
         </view>
 
@@ -669,11 +787,30 @@ onMounted(() => {
       </view>
     </view>
 
+    <!-- 同意/拒绝取消申请：沿用当前订单页的主题确认弹窗 -->
+    <view v-if="cancelResponseDialog.visible" class="cancel-overlay" @tap.self="closeCancelResponseDialog">
+      <view class="cancel-dialog">
+        <text class="cancel-dialog__title">{{ t(cancelResponseDialog.approve ? 'orders.approveCancel' : 'orders.rejectCancel') }}</text>
+        <text class="cancel-dialog__hint">{{ t(cancelResponseDialog.approve ? 'orders.approveCancelHint' : 'orders.rejectCancelHint') }}</text>
+        <view class="cancel-dialog__actions">
+          <view class="cancel-dialog__btn cancel-dialog__btn--cancel"
+            :class="{ 'cancel-dialog__btn--disabled': cancelResponseDialog.submitting }"
+            @tap="closeCancelResponseDialog"><text>{{ t('common.cancel') }}</text></view>
+          <view class="cancel-dialog__btn"
+            :class="[cancelResponseDialog.approve ? 'cancel-dialog__btn--danger' : 'cancel-dialog__btn--primary',
+              { 'cancel-dialog__btn--disabled': cancelResponseDialog.submitting }]"
+            @tap="handleRespondCancel">
+            <text>{{ cancelResponseDialog.submitting ? t('common.submitting') : t(cancelResponseDialog.approve ? 'orders.approveCancel' : 'orders.rejectCancel') }}</text>
+          </view>
+        </view>
+      </view>
+    </view>
+
     <!-- 完成服务确认弹窗 -->
     <view v-if="completeDialog.visible" class="cancel-overlay" @tap.self="completeDialog.visible = false">
       <view class="cancel-dialog">
-        <text class="cancel-dialog__title">{{ t('orders.completeBtn') }}</text>
-        <text class="cancel-dialog__hint">{{ t('orders.completeConfirmContent') }}</text>
+        <text class="cancel-dialog__title">{{ t(isOrderInterpreter ? 'orders.completeBtn' : 'orders.confirmCompleteBtn') }}</text>
+        <text class="cancel-dialog__hint">{{ t(isOrderInterpreter ? 'orders.completeConfirmContent' : 'orders.confirmCompleteHint') }}</text>
         <view class="cancel-dialog__actions">
           <view class="cancel-dialog__btn cancel-dialog__btn--cancel" @tap="completeDialog.visible = false">
             <text>{{ t('common.cancel') }}</text>
@@ -692,8 +829,8 @@ onMounted(() => {
     <!-- 取消订单弹窗 -->
     <view v-if="cancelDialog.visible" class="cancel-overlay" @tap.self="closeCancelDialog">
       <view class="cancel-dialog">
-        <text class="cancel-dialog__title">{{ t('orders.cancelConfirmTitle') }}</text>
-        <text class="cancel-dialog__hint">{{ t('orders.cancelReasonHint') }}</text>
+        <text class="cancel-dialog__title">{{ t(cancelAction === 'REQUEST_CANCEL' ? 'orders.requestCancelBtn' : 'orders.cancelConfirmTitle') }}</text>
+        <text class="cancel-dialog__hint">{{ t(cancelAction === 'REQUEST_CANCEL' ? 'orders.requestCancelHint' : 'orders.cancelReasonHint') }}</text>
         <textarea
           class="cancel-dialog__input"
           v-model="cancelDialog.reason"
@@ -718,7 +855,7 @@ onMounted(() => {
     <!-- 评价弹窗 -->
     <view v-if="reviewDialog.visible" class="review-overlay" @tap="closeReviewDialog">
       <view class="review-dialog" @tap.stop>
-        <text class="review-dialog__title">{{ t('orders.reviewTitle') }}</text>
+        <text class="review-dialog__title">{{ t(Number(detail?.isCommented) === 1 ? 'orders.editReview' : 'orders.reviewTitle') }}</text>
 
         <!-- 评分选择 -->
         <view class="rating-selector">
@@ -745,6 +882,17 @@ onMounted(() => {
           maxlength="500"
         />
         <text class="char-count">{{ reviewDialog.content.length }}/500</text>
+        <view class="review-image-grid">
+          <view v-for="(url, index) in reviewDialog.images" :key="url" class="review-image">
+            <SafeImage class="review-image__photo" :src="url" mode="aspectFill" :previewable="true" />
+            <text class="review-image__remove" @tap.stop="removeReviewImage(index)">×</text>
+          </view>
+          <button v-if="reviewDialog.images.length < 3" class="review-image-add" :disabled="reviewDialog.uploading" @tap="chooseReviewImages">
+            <text class="review-image-add__icon">+</text>
+            <text class="review-image-add__text">{{ reviewDialog.uploading ? t('common.uploading') : t('orders.addReviewImage') }}</text>
+          </button>
+        </view>
+        <text class="review-image-hint">{{ t('orders.reviewImageHint') }}</text>
 
         <!-- 按钮 -->
         <view class="review-actions">
@@ -753,8 +901,8 @@ onMounted(() => {
           </button>
           <button
             class="review-btn review-btn--submit"
-            :class="{ 'review-btn--disabled': reviewDialog.submitting }"
-            :disabled="reviewDialog.submitting"
+            :class="{ 'review-btn--disabled': reviewDialog.submitting || reviewDialog.uploading }"
+            :disabled="reviewDialog.submitting || reviewDialog.uploading"
             @tap="submitReview"
           >
             {{ reviewDialog.submitting ? t('common.submitting') : t('common.submit') }}
@@ -988,6 +1136,10 @@ onMounted(() => {
   border-radius: $radius-card;
   padding: $space-3 $space-4;
   box-shadow: $shadow-card;
+  display: flex;
+  flex-direction: column;
+  gap: $space-2;
+  overflow-wrap: anywhere;
 }
 
 .cancel-header {
@@ -1079,9 +1231,8 @@ onMounted(() => {
   }
 
   &--cancel {
-    background-color: $outdoor-card;
+    background-color: #fbefee;
     color: #c75450;
-    border: 2rpx solid #eec7c5;
   }
 
   &--reject {
@@ -1412,4 +1563,10 @@ onMounted(() => {
     opacity: 0.5;
   }
 }
+.review-image-grid { display: flex; flex-wrap: wrap; gap: $space-2; margin: $space-2 0; }
+.review-image { position: relative; width: 112rpx; height: 112rpx; }
+.review-image__photo { width: 100%; height: 100%; border-radius: $radius-control; }
+.review-image__remove { position: absolute; top: -12rpx; right: -12rpx; width: 36rpx; height: 36rpx; line-height: 36rpx; text-align: center; border-radius: 50%; background: #c75450; color: #fff; }
+.review-image-add { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6rpx; width: 112rpx; height: 112rpx; margin: 0; padding: 0; background: $outdoor-bg; border: 2rpx dashed $color-divider; border-radius: $radius-control; &::after { border: none; } &__icon { font-size: 44rpx; font-weight: 300; color: $outdoor-primary; line-height: 1; } &__text { font-size: 20rpx; color: $outdoor-muted; line-height: 1.2; } }
+.review-image-hint { display: block; color: $outdoor-muted; font-size: 22rpx; margin-bottom: $space-2; }
 </style>

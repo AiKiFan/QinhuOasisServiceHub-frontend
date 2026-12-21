@@ -4,19 +4,21 @@
 -->
 <script setup>
 import { ref, onMounted } from 'vue'
-import { getMyInterpreterOrders, cancelInterpreterOrder } from '@/api/interpreter-order'
-import { postComment, COMMENT_TARGET_TYPE } from '@/api/comment'
-import { isLoggedIn } from '@/utils/auth'
+import { getMyInterpreterOrders, cancelInterpreterOrder, completeInterpreterOrder,
+  respondOrderCancelRequest, withdrawOrderCancelRequest } from '@/api/interpreter-order'
+import { isLoggedIn, getUser } from '@/utils/auth'
+import { canReviewOrder, canTouristConfirmComplete, resolveCancelAction } from '@/utils/order'
 import { t } from '@/utils/i18n'
 import SafeImage from '@/components/SafeImage/index.vue'
 
 /** 订单状态枚举及显示映射（支持国际化） */
 const getOrderStatus = () => ({
   0: { label: t('orders.status.pending'), color: '#9A5B00', bg: '#FFF1CC', dot: '#F59E0B' },
-  1: { label: t('orders.status.accepted'), color: '#1D5FA8', bg: '#E3EFFC', dot: '#3B82F6' },
+  1: { label: t('orders.status.upcoming'), color: '#1D5FA8', bg: '#E3EFFC', dot: '#3B82F6' },
   2: { label: t('orders.status.inService'), color: '#166B43', bg: '#DDF3E5', dot: '#22A35A' },
   3: { label: t('orders.status.completed'), color: '#53645C', bg: '#EBF0ED', dot: '#8A9992' },
   4: { label: t('orders.status.cancelled'), color: '#B83E37', bg: '#FBE7E5', dot: '#E05D55' },
+  7: { label: t('orders.status.cancelPending'), color: '#7652A0', bg: '#F0E9FA', dot: '#9B78C3' },
 })
 
 /** 服务类型映射（支持国际化） */
@@ -24,21 +26,6 @@ const getServiceTypeLabel = () => ({
   1: t('interpreter.booking.personal'),
   2: t('interpreter.booking.team'),
 })
-
-/** 评价弹窗状态 */
-const reviewDialog = ref({
-  visible: false,
-  orderId: null,
-  interpreterId: null,
-  rating: 5,
-  content: '',
-  submitting: false,
-})
-
-/** 已评价的订单 ID 集合（本地记录） */
-const reviewedOrderIds = ref(new Set(
-  JSON.parse(uni.getStorageSync('reviewed_orders') || '[]')
-))
 
 /** 订单列表数据 */
 const orderList = ref([])
@@ -100,8 +87,12 @@ function loadMore() {
 /**
  * 打开取消弹窗
  */
-function openCancelDialog(orderId) {
-  cancellingOrderId.value = orderId
+function cancelAction(item) {
+  return resolveCancelAction(getUser(), item)
+}
+
+function openCancelDialog(item) {
+  cancellingOrderId.value = item.id
   cancelReason.value = ''
   showCancelDialog.value = true
 }
@@ -111,13 +102,68 @@ function openCancelDialog(orderId) {
  */
 async function handleConfirmCancel() {
   try {
+    const item = orderList.value.find(order => order.id === cancellingOrderId.value)
+    const action = cancelAction(item)
+    if (!['DIRECT_CANCEL', 'REQUEST_CANCEL'].includes(action)) return
     await cancelInterpreterOrder(cancellingOrderId.value, cancelReason.value.trim() || undefined)
-    uni.showToast({ title: t('orders.cancelled'), icon: 'success' })
+    uni.showToast({ title: t(action === 'REQUEST_CANCEL' ? 'orders.cancelRequestSent' : 'orders.cancelled'), icon: 'success' })
     showCancelDialog.value = false
     loadList(true)
   } catch {
     // 错误已在 request.js 中处理
   }
+}
+
+/** 确认完成弹窗（页面内主题弹窗，与全局 UI 一致） */
+const completeDialog = ref({ visible: false, orderId: null, submitting: false })
+
+function confirmTouristComplete(item) {
+  if (!canTouristConfirmComplete(getUser(), item)) return
+  completeDialog.value = { visible: true, orderId: item.id, submitting: false }
+}
+
+async function handleConfirmComplete() {
+  if (!completeDialog.value.orderId || completeDialog.value.submitting) return
+  completeDialog.value.submitting = true
+  try {
+    await completeInterpreterOrder(completeDialog.value.orderId)
+    uni.showToast({ title: t('orders.completeSuccess'), icon: 'success' })
+    completeDialog.value.visible = false
+    loadList(true)
+  } catch {
+    // 错误已在 request.js 中处理
+  } finally {
+    completeDialog.value.submitting = false
+  }
+}
+
+async function handleCancelRequest(item, approve) {
+  if (cancelAction(item) !== 'RESPOND_CANCEL') return
+  uni.showModal({ title: t('orders.cancelRequestInfo'),
+    content: t(approve ? 'orders.approveCancelHint' : 'orders.rejectCancelHint'),
+    success: async ({ confirm }) => {
+      if (!confirm) return
+      try {
+        await respondOrderCancelRequest(item.id, approve)
+        uni.showToast({ title: t(approve ? 'orders.cancelled' : 'orders.cancelRequestRejected'), icon: 'success' })
+        loadList(true)
+      } catch { /* request.js 已提示 */ }
+    },
+  })
+}
+
+async function handleWithdrawRequest(item) {
+  if (cancelAction(item) !== 'WITHDRAW_CANCEL') return
+  uni.showModal({ title: t('orders.withdrawCancel'), content: t('orders.withdrawCancelHint'),
+    success: async ({ confirm }) => {
+      if (!confirm) return
+      try {
+        await withdrawOrderCancelRequest(item.id)
+        uni.showToast({ title: t('orders.cancelRequestWithdrawn'), icon: 'success' })
+        loadList(true)
+      } catch { /* request.js 已提示 */ }
+    },
+  })
 }
 
 /**
@@ -134,65 +180,6 @@ function goToDetail(orderId) {
  */
 function goToInterpreter(profileId) {
   uni.navigateTo({ url: `/pages/interpreter/detail?id=${profileId}` })
-}
-
-/**
- * 打开评价弹窗
- * @param {Object} order
- */
-function openReviewDialog(order) {
-  reviewDialog.value = {
-    visible: true,
-    orderId: order.id,
-    interpreterId: order.interpreterId,
-    rating: 5,
-    content: '',
-    submitting: false,
-  }
-}
-
-/**
- * 关闭评价弹窗
- */
-function closeReviewDialog() {
-  reviewDialog.value.visible = false
-}
-
-/**
- * 选择评分
- * @param {number} rating
- */
-function selectRating(rating) {
-  reviewDialog.value.rating = rating
-}
-
-/**
- * 提交评价
- */
-async function submitReview() {
-  if (!reviewDialog.value.content.trim()) {
-    uni.showToast({ title: t('interpreter.commentPlaceholder'), icon: 'none' })
-    return
-  }
-  reviewDialog.value.submitting = true
-  try {
-    await postComment({
-      targetId: reviewDialog.value.interpreterId,
-      targetType: COMMENT_TARGET_TYPE.INTERPRETER_ORDER,
-      orderId: reviewDialog.value.orderId,
-      content: reviewDialog.value.content.trim(),
-      rating: reviewDialog.value.rating,
-    })
-    uni.showToast({ title: t('interpreter.commentSuccess'), icon: 'success' })
-    // 记录已评价
-    reviewedOrderIds.value.add(reviewDialog.value.orderId)
-    uni.setStorageSync('reviewed_orders', JSON.stringify([...reviewedOrderIds.value]))
-    closeReviewDialog()
-  } catch {
-    /* error handled by request.js */
-  } finally {
-    reviewDialog.value.submitting = false
-  }
 }
 
 /** 下拉刷新 */
@@ -307,14 +294,29 @@ onMounted(() => {
           </view>
 
           <!-- 底部操作按钮 -->
-          <view v-if="item.status === 0" class="card-actions" @tap.stop>
-            <button class="action-btn action-btn--cancel" @tap="openCancelDialog(item.id)">
-              {{ t('orders.cancelBtn') }}
+          <view v-if="item.status === 7" class="cancel-pending-card" @tap.stop>
+            <text>{{ t('orders.cancelRequestInfo') }}：{{ item.cancelRequestBy === 'user' ? t('orders.cancelRequestByUser') : t('orders.cancelRequestByInterpreter') }}</text>
+            <text v-if="item.cancelRequestReason">{{ item.cancelRequestReason }}</text>
+            <text v-if="item.cancelRequestTime">{{ t('orders.cancelRequestTime') }}：{{ formatDateTime(item.cancelRequestTime) }}</text>
+          </view>
+          <view v-if="canTouristConfirmComplete(getUser(), item)" class="card-actions" @tap.stop>
+            <button class="action-btn action-btn--review" @tap.stop="confirmTouristComplete(item)">{{ t('orders.confirmCompleteBtn') }}</button>
+          </view>
+          <view v-if="['DIRECT_CANCEL', 'REQUEST_CANCEL'].includes(cancelAction(item))" class="card-actions" @tap.stop>
+            <button class="action-btn action-btn--cancel" @tap.stop="openCancelDialog(item)">
+              {{ t(cancelAction(item) === 'REQUEST_CANCEL' ? 'orders.requestCancelBtn' : 'orders.cancelBtn') }}
             </button>
           </view>
-          <view v-if="item.status === 3 && !reviewedOrderIds.has(item.id)" class="card-actions" @tap.stop>
-            <button class="action-btn action-btn--review" @tap.stop="openReviewDialog(item)">
-              {{ t('orders.reviewBtn') }}
+          <view v-if="cancelAction(item) === 'WITHDRAW_CANCEL'" class="card-actions" @tap.stop>
+            <button class="action-btn action-btn--cancel" @tap.stop="handleWithdrawRequest(item)">{{ t('orders.withdrawCancel') }}</button>
+          </view>
+          <view v-if="cancelAction(item) === 'RESPOND_CANCEL'" class="card-actions" @tap.stop>
+            <button class="action-btn action-btn--review" @tap.stop="handleCancelRequest(item, true)">{{ t('orders.approveCancel') }}</button>
+            <button class="action-btn action-btn--cancel" @tap.stop="handleCancelRequest(item, false)">{{ t('orders.rejectCancel') }}</button>
+          </view>
+          <view v-if="canReviewOrder(getUser(), item) || (item.status === 3 && Number(item.isCommented) === 1 && item.reviewEditable)" class="card-actions" @tap.stop>
+            <button class="action-btn action-btn--review" @tap.stop="goToDetail(item.id)">
+              {{ t(Number(item.isCommented) === 1 ? 'orders.editReview' : 'orders.reviewBtn') }}
             </button>
           </view>
           <view class="card-time">
@@ -338,8 +340,8 @@ onMounted(() => {
     <!-- 取消弹窗 -->
     <view v-if="showCancelDialog" class="confirm-mask" @tap.self="showCancelDialog = false">
       <view class="cancel-dialog">
-        <text class="cancel-dialog__title">{{ t('orders.cancelBtn') }}</text>
-        <text class="cancel-dialog__hint">{{ t('orders.cancelReasonHint') }}</text>
+        <text class="cancel-dialog__title">{{ t(cancelAction(orderList.find(item => item.id === cancellingOrderId)) === 'REQUEST_CANCEL' ? 'orders.requestCancelBtn' : 'orders.cancelBtn') }}</text>
+        <text class="cancel-dialog__hint">{{ t(cancelAction(orderList.find(item => item.id === cancellingOrderId)) === 'REQUEST_CANCEL' ? 'orders.requestCancelHint' : 'orders.cancelReasonHint') }}</text>
         <textarea
           class="cancel-dialog__input"
           v-model="cancelReason"
@@ -357,53 +359,26 @@ onMounted(() => {
       </view>
     </view>
 
-    <!-- 评价弹窗 -->
-    <view v-if="reviewDialog.visible" class="review-overlay" @tap="closeReviewDialog">
-      <view class="review-dialog" @tap.stop>
-        <text class="review-dialog__title">{{ t('orders.reviewTitle') }}</text>
-
-        <!-- 评分选择 -->
-        <view class="rating-selector">
-          <text class="rating-selector__label">{{ t('interpreter.commentRating') }}</text>
-          <view class="rating-selector__stars">
-            <view
-              v-for="i in 5"
-              :key="i"
-              class="star-option"
-              :class="{ 'star-option--active': reviewDialog.rating >= i }"
-              @tap="selectRating(i)"
-            >
-              <text class="star-option__icon">★</text>
-            </view>
+    <!-- 确认完成弹窗 -->
+    <view v-if="completeDialog.visible" class="confirm-mask" @tap.self="completeDialog.visible = false">
+      <view class="cancel-dialog">
+        <text class="cancel-dialog__title">{{ t('orders.confirmCompleteBtn') }}</text>
+        <text class="cancel-dialog__hint">{{ t('orders.confirmCompleteHint') }}</text>
+        <view class="cancel-dialog__actions">
+          <view class="cancel-dialog__btn cancel-dialog__btn--cancel" @tap="completeDialog.visible = false">
+            <text>{{ t('common.cancel') }}</text>
           </view>
-        </view>
-
-        <!-- 评论输入 -->
-        <textarea
-          class="review-input"
-          v-model="reviewDialog.content"
-          :placeholder="t('interpreter.commentPlaceholder')"
-          placeholder-class="review-placeholder"
-          maxlength="500"
-        />
-        <text class="char-count">{{ reviewDialog.content.length }}/500</text>
-
-        <!-- 按钮 -->
-        <view class="review-actions">
-          <button class="review-btn review-btn--cancel" @tap="closeReviewDialog">
-            {{ t('common.cancel') }}
-          </button>
-          <button
-            class="review-btn review-btn--submit"
-            :class="{ 'review-btn--disabled': reviewDialog.submitting }"
-            :disabled="reviewDialog.submitting"
-            @tap="submitReview"
+          <view
+            class="cancel-dialog__btn cancel-dialog__btn--primary"
+            :class="{ 'cancel-dialog__btn--disabled': completeDialog.submitting }"
+            @tap="handleConfirmComplete"
           >
-            {{ reviewDialog.submitting ? t('common.submitting') : t('common.submit') }}
-          </button>
+            <text>{{ completeDialog.submitting ? t('common.submitting') : t('common.confirm') }}</text>
+          </view>
         </view>
       </view>
     </view>
+
   </view>
 </template>
 
@@ -677,9 +652,8 @@ function formatEndTime(endIsoString, startIsoString) {
   }
 
   &--cancel {
-    background-color: $outdoor-card;
+    background-color: #fbefee;
     color: #c75450;
-    border: 2rpx solid #eec7c5;
   }
 
   &--review {
@@ -805,6 +779,15 @@ function formatEndTime(endIsoString, startIsoString) {
     &--confirm {
       background-color: #c75450;
       color: #ffffff;
+    }
+
+    &--primary {
+      background-color: $outdoor-primary;
+      color: #ffffff;
+    }
+
+    &--disabled {
+      opacity: 0.5;
     }
   }
 }
@@ -934,5 +917,11 @@ function formatEndTime(endIsoString, startIsoString) {
   &--disabled {
     opacity: 0.5;
   }
+}
+.cancel-pending-card {
+  display: flex; flex-direction: column; gap: $space-1;
+  background: #F0E9FA; border-radius: $radius-control;
+  color: #7652A0; font-size: 24rpx; padding: $space-2 $space-3;
+  margin-bottom: $space-2; overflow-wrap: anywhere;
 }
 </style>
