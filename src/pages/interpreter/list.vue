@@ -224,8 +224,9 @@ onMounted(() => {
           <!-- 评分 + 接单数 -->
           <view class="card-stats">
             <view class="card-rating">
-              <text class="card-rating-star">★</text>
-              <text class="card-rating-val">{{ item.rating.toFixed(1) }}</text>
+              <text v-if="Number(item.reviewCount) > 0" class="card-rating-star">★</text>
+              <text class="card-rating-val">{{ Number(item.reviewCount) > 0 ? Number(item.rating || 0).toFixed(1) : t('interpreter.noRating') }}</text>
+              <text v-if="Number(item.reviewCount) > 0" class="card-review-count">({{ item.reviewCount }} {{ t('interpreter.reviewCount') }})</text>
             </view>
             <text class="card-orders">{{ item.totalOrders }} {{ t('interpreter.orders') }}</text>
           </view>
@@ -556,4 +557,5 @@ onMounted(() => {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.5; }
 }
+.card-review-count { margin-left: 6rpx; font-size: 20rpx; color: $color-text-hint; }
 </style>
