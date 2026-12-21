@@ -97,6 +97,19 @@ test('译员取消申请同意与拒绝使用页面主题确认弹窗，不调�
   }
 })
 
+test('撤回取消申请与未登录提示均使用页面主题弹窗，接单管理页与详情页不再残留系统原生确认框', () => {
+  for (const page of ['received', 'detail']) {
+    const source = readFileSync(fileURLToPath(new URL(`../src/pages/interpreter-orders/${page}.vue`, import.meta.url)), 'utf8')
+    assert.doesNotMatch(source, /uni\.showModal/, `${page}.vue 不应再调用 uni.showModal`)
+    assert.match(source, /withdrawDialog\.visible/)
+    assert.match(source, /@tap="handleConfirmWithdraw"/)
+    assert.match(source, /orders\.withdrawCancelHint/)
+    assert.match(source, /loginDialog\.visible/)
+    assert.match(source, /@tap="goLogin"/)
+    assert.match(source, /orders\.loginRequired/)
+  }
+})
+
 test('订单列表页游客确认完成使用页面主题确认弹窗，不调用系统原生确认框', () => {
   const source = readFileSync(fileURLToPath(new URL('../src/pages/interpreter-orders/list.vue', import.meta.url)), 'utf8')
   const handler = source.match(/async function confirmTouristComplete\([^)]*\)\s*\{([\s\S]*?)\n\}/)?.[1] || ''

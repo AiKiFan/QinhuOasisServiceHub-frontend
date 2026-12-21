@@ -63,6 +63,8 @@ const cancellingOrder = ref(null)
 const cancelAction = (item) => resolveCancelAction(currentUser.value, item)
 /** 取消申请的同意/拒绝确认，复用本页暖色主题弹窗。 */
 const cancelResponseDialog = ref({ visible: false, order: null, approve: false, submitting: false })
+/** 撤回取消申请确认，复用本页暖色主题弹窗。 */
+const withdrawDialog = ref({ visible: false, order: null, submitting: false })
 
 function openCancelResponseDialog(item, approve) {
   if (cancelAction(item) !== 'RESPOND_CANCEL' || cancelResponseDialog.value.submitting) return
@@ -106,17 +108,40 @@ async function handleCancelRequest() {
 }
 
 async function handleWithdrawRequest(item) {
-  if (cancelAction(item) !== 'WITHDRAW_CANCEL') return
-  uni.showModal({ title: t('orders.withdrawCancel'), content: t('orders.withdrawCancelHint'),
-    success: async ({ confirm }) => {
-      if (!confirm) return
-      try {
-        await withdrawOrderCancelRequest(item.id)
-        uni.showToast({ title: t('orders.cancelRequestWithdrawn'), icon: 'success' })
-        loadList(true)
-      } catch { /* request.js 已提示 */ }
-    },
-  })
+  if (cancelAction(item) !== 'WITHDRAW_CANCEL' || withdrawDialog.value.submitting) return
+  withdrawDialog.value = { visible: true, order: item, submitting: false }
+}
+
+function closeWithdrawDialog() {
+  if (withdrawDialog.value.submitting) return
+  withdrawDialog.value.visible = false
+}
+
+/** 确认撤回取消申请 */
+async function handleConfirmWithdraw() {
+  const dialog = withdrawDialog.value
+  if (!dialog.visible || dialog.submitting || !dialog.order) return
+  dialog.submitting = true
+  try {
+    await withdrawOrderCancelRequest(dialog.order.id)
+    uni.showToast({ title: t('orders.cancelRequestWithdrawn'), icon: 'success' })
+    dialog.visible = false
+    await loadList(true)
+  } catch { /* request.js 已提示 */ }
+  finally { dialog.submitting = false }
+}
+
+/** 未登录提示弹窗（页面内主题弹窗） */
+const loginDialog = ref({ visible: false })
+
+function goLogin() {
+  loginDialog.value.visible = false
+  uni.navigateTo({ url: '/pages/login/index' })
+}
+
+function dismissLoginDialog() {
+  loginDialog.value.visible = false
+  uni.navigateBack()
 }
 
 /**
@@ -304,19 +329,7 @@ const statusFilters = computed(() => [
 onMounted(() => {
   uni.setNavigationBarTitle({ title: t('page.ordersReceived.title') })
   if (!isLoggedIn()) {
-    uni.showModal({
-      title: t('common.tip'),
-      content: t('orders.loginRequired'),
-      confirmText: t('interpreter.goLogin'),
-      cancelText: t('common.cancel'),
-      success(res) {
-        if (res.confirm) {
-          uni.navigateTo({ url: '/pages/login/index' })
-        } else {
-          uni.navigateBack()
-        }
-      },
-    })
+    loginDialog.value.visible = true
     return
   }
   // 检查是否是译员
@@ -510,6 +523,42 @@ onMounted(() => {
         <view class="reject-dialog__actions">
           <view class="reject-dialog__btn reject-dialog__btn--cancel" @tap="showCancelDialog = false"><text>{{ t('common.cancel') }}</text></view>
           <view class="reject-dialog__btn reject-dialog__btn--confirm" @tap="handleConfirmCancel"><text>{{ t('common.confirm') }}</text></view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 撤回取消申请确认弹窗 -->
+    <view v-if="withdrawDialog.visible" class="confirm-mask" @tap.self="closeWithdrawDialog">
+      <view class="confirm-dialog">
+        <text class="confirm-dialog__title">{{ t('orders.withdrawCancel') }}</text>
+        <text class="confirm-dialog__content">{{ t('orders.withdrawCancelHint') }}</text>
+        <view class="confirm-dialog__actions">
+          <view class="confirm-dialog__btn confirm-dialog__btn--cancel" @tap="closeWithdrawDialog">
+            <text>{{ t('common.cancel') }}</text>
+          </view>
+          <view
+            class="confirm-dialog__btn confirm-dialog__btn--confirm"
+            :class="{ 'confirm-dialog__btn--disabled': withdrawDialog.submitting }"
+            @tap="handleConfirmWithdraw"
+          >
+            <text>{{ withdrawDialog.submitting ? t('common.submitting') : t('common.confirm') }}</text>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 未登录提示弹窗 -->
+    <view v-if="loginDialog.visible" class="confirm-mask" @tap.self="dismissLoginDialog">
+      <view class="confirm-dialog">
+        <text class="confirm-dialog__title">{{ t('common.tip') }}</text>
+        <text class="confirm-dialog__content">{{ t('orders.loginRequired') }}</text>
+        <view class="confirm-dialog__actions">
+          <view class="confirm-dialog__btn confirm-dialog__btn--cancel" @tap="dismissLoginDialog">
+            <text>{{ t('common.cancel') }}</text>
+          </view>
+          <view class="confirm-dialog__btn confirm-dialog__btn--confirm" @tap="goLogin">
+            <text>{{ t('interpreter.goLogin') }}</text>
+          </view>
         </view>
       </view>
     </view>
