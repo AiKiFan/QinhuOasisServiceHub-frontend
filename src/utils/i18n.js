@@ -248,6 +248,7 @@ const ZH = {
   'common.all': '全部',
   'common.unknown': '未知',
   'common.anonymous': '匿名',
+  'common.noContact': '未留联系方式',
   'common.submitting': '提交中...',
   'common.optional': '（可选）',
 
@@ -656,6 +657,7 @@ const ZH = {
   'orders.addReviewImage': '添加图片',
   'orders.reviewImageHint': '最多上传3张图片',
   'orders.reviewNotFound': '未找到该订单的评价，请刷新后重试',
+  'orders.cancelRequestHint': '下单超过 6 小时后取消需对方同意',
   'orders.cancelConfirmTitle': '确认取消',
   'orders.cancelConfirmContent': '确定要取消这个订单吗？',
   'orders.cancelled': '订单已取消',
@@ -1346,6 +1348,7 @@ const EN = {
   'common.all': 'All',
   'common.unknown': 'Unknown',
   'common.anonymous': 'Anonymous',
+  'common.noContact': 'No contact info',
   'common.submitting': 'Submitting...',
   'common.optional': '(optional)',
 
@@ -1774,6 +1777,7 @@ const EN = {
   'orders.addReviewImage': 'Add Photo',
   'orders.reviewImageHint': 'Up to 3 photos',
   'orders.reviewNotFound': 'Review for this order not found. Refresh and try again.',
+  'orders.cancelRequestHint': 'Cancellations more than 6 hours after ordering require the other party\'s approval',
   'orders.cancelConfirmTitle': 'Confirm Cancellation',
   'orders.cancelConfirmContent': 'Are you sure you want to cancel this order?',
   'orders.cancelled': 'Order cancelled',

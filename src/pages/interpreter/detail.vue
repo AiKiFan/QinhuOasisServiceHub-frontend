@@ -199,6 +199,8 @@ function showReviewImages(images, url) {
 
 async function submitInterpreterReply(item) {
   if (!isSelf.value || replyingCommentId.value || !detail.value?.id) return
+  // 每条评价仅支持回复一次，已回复的评价不再展示输入框，这里再兜底拦截一次
+  if ((item.replies || []).length > 0) return
   const content = (replyDrafts.value[item.id] || '').trim()
   if (!content) {
     uni.showToast({ title: t('interpreter.replyPlaceholder'), icon: 'none' })
@@ -380,7 +382,7 @@ onMounted(() => {
               <text class="review-reply__author">{{ t('interpreter.interpreterReply') }}</text>
               <text>{{ reply.content }}</text>
             </view>
-            <view v-if="isSelf" class="review-reply-form">
+            <view v-if="isSelf && !(item.replies && item.replies.length)" class="review-reply-form">
               <textarea class="comment-input" v-model="replyDrafts[item.id]" :placeholder="t('interpreter.replyPlaceholder')" maxlength="500" />
               <button class="submit-btn" :disabled="replyingCommentId !== null" @tap="submitInterpreterReply(item)">
                 {{ replyingCommentId === item.id ? t('common.submitting') : t('interpreter.replyReview') }}

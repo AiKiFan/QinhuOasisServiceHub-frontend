@@ -121,6 +121,34 @@ test('订单列表页游客确认完成使用页面主题确认弹窗，不调�
   assert.match(source, /cancel-dialog__btn--primary/)
 })
 
+test('我的订单列表页取消申请处理、撤回与未登录提示全部使用页面主题弹窗', () => {
+  const source = readFileSync(fileURLToPath(new URL('../src/pages/interpreter-orders/list.vue', import.meta.url)), 'utf8')
+  assert.doesNotMatch(source, /uni\.showModal/, 'list.vue 不应再调用 uni.showModal')
+  assert.match(source, /cancelResponseDialog\.visible/)
+  assert.match(source, /cancelResponseDialog\.approve/)
+  assert.match(source, /cancelResponseDialog\.submitting/)
+  assert.match(source, /orders\.approveCancelHint/)
+  assert.match(source, /orders\.rejectCancelHint/)
+  assert.match(source, /@tap="handleCancelRequest"/)
+  assert.match(source, /@tap\.stop="openCancelResponseDialog\(item, true\)"/)
+  assert.match(source, /@tap\.stop="openCancelResponseDialog\(item, false\)"/)
+  assert.match(source, /withdrawDialog\.visible/)
+  assert.match(source, /@tap="handleConfirmWithdraw"/)
+  assert.match(source, /@tap\.stop="openWithdrawDialog\(item\)"/)
+  assert.match(source, /orders\.withdrawCancelHint/)
+  assert.match(source, /loginDialog\.visible/)
+  assert.match(source, /@tap="goLogin"/)
+  assert.match(source, /@tap="dismissLoginDialog"/)
+  assert.match(source, /orders\.loginRequired/)
+})
+
+test('译员详情页已回复的评价不再展示回复输入框，且重复回复被兜底拦截', () => {
+  const source = readFileSync(fileURLToPath(new URL('../src/pages/interpreter/detail.vue', import.meta.url)), 'utf8')
+  assert.match(source, /v-if="isSelf && !\(item\.replies && item\.replies\.length\)" class="review-reply-form"/)
+  const handler = source.match(/async function submitInterpreterReply\([^)]*\)\s*\{([\s\S]*?)\n\}/)?.[1] || ''
+  assert.match(handler, /\(item\.replies \|\| \[\]\)\.length > 0\) return/)
+})
+
 test('评价提交成功后必须直接关闭弹窗，不得经 submitting 守卫的 closeReviewDialog', () => {
   const source = readFileSync(fileURLToPath(new URL('../src/pages/interpreter-orders/detail.vue', import.meta.url)), 'utf8')
   const handler = source.match(/async function submitReview\([^)]*\)\s*\{([\s\S]*?)\n\}/)?.[1] || ''
