@@ -232,11 +232,6 @@ onMounted(() => {
         <view class="interpreter-btn interpreter-btn--cancel interpreter-btn--full" @tap="showLoginHint = false">{{ t('common.cancel') }}</view>
       </view>
     </view>
-
-    <!-- 返回按钮 -->
-    <view class="back-btn" @tap="() => uni.navigateBack()">
-      <text class="back-btn__icon">‹</text>
-    </view>
   </view>
 </template>
 
@@ -453,24 +448,5 @@ onMounted(() => {
   color: $color-text-secondary;
   line-height: 1.6;
   margin-bottom: 32rpx;
-}
-
-.back-btn {
-  position: fixed;
-  top: 80rpx;
-  left: 24rpx;
-  width: 64rpx;
-  height: 64rpx;
-  background-color: rgba(0, 0, 0, 0.4);
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-
-  &__icon {
-    font-size: 40rpx;
-    color: #ffffff;
-    font-weight: bold;
-  }
 }
 </style>

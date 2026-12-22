@@ -2,7 +2,7 @@
 <script setup>
 import { ref } from 'vue'
 
-defineProps({
+const props = defineProps({
   title: {
     type: String,
     required: true,
@@ -10,6 +10,10 @@ defineProps({
   showBack: {
     type: Boolean,
     default: true,
+  },
+  backHandler: {
+    type: Function,
+    default: null,
   },
 })
 
@@ -23,6 +27,10 @@ try {
 }
 
 function handleBack() {
+  if (props.backHandler) {
+    props.backHandler()
+    return
+  }
   uni.navigateBack()
 }
 </script>
