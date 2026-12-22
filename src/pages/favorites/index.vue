@@ -7,6 +7,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { getAllFavorites, removeFavorite } from '@/api/favorites'
 import { t } from '@/utils/i18n'
+import { translateRestaurantCategory } from '@/utils/restaurant'
 import { isLoggedIn } from '@/utils/auth'
 import TabBar from '@/components/TabBar/index.vue'
 import AppNavBar from '@/components/AppNavBar/index.vue'
@@ -173,7 +174,7 @@ onMounted(() => {
  />
  <view class="favorite-card__info">
  <text class="favorite-card__name">{{ item.displayName }}</text>
- <text class="favorite-card__category">{{ item.category }}</text>
+ <text class="favorite-card__category">{{ translateRestaurantCategory(item.category, t) }}</text>
  <view class="favorite-card__meta">
  <text class="favorite-card__rating">★ {{ item.rating }}</text>
  <text class="favorite-card__price">¥{{ item.avgPrice }}/人</text>

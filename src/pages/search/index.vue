@@ -8,6 +8,7 @@ import { ref, computed, onMounted } from 'vue'
 import { searchRestaurants, searchInterpreters } from '@/api/search'
 import { searchScenicSpots } from '@/api/scenic'
 import { getLanguage, t } from '@/utils/i18n'
+import { translateRestaurantCategory } from '@/utils/restaurant'
 import TabBar from '@/components/TabBar/index.vue'
 import AppNavBar from '@/components/AppNavBar/index.vue'
 import AppButton from '@/components/AppButton/index.vue'
@@ -423,7 +424,7 @@ onMounted(() => {
           <view class="restaurant-card__info">
             <text class="restaurant-card__name">{{ item.displayName }}</text>
             <view class="restaurant-card__meta">
-              <text class="restaurant-card__category">{{ item.category }}</text>
+              <text class="restaurant-card__category">{{ translateRestaurantCategory(item.category, t) }}</text>
               <text class="restaurant-card__rating">★ {{ item.rating }}</text>
             </view>
           </view>

@@ -13,6 +13,7 @@ import { checkFavorite, addFavorite, removeFavorite, FAVORITE_TYPE } from '@/api
 import SafeImage from '@/components/SafeImage/index.vue'
 import { previewImage } from '@/utils/image'
 import { buildMapNavigationPageUrl } from '@/utils/map'
+import { translateRestaurantCategory, translateRestaurantTag } from '@/utils/restaurant'
 
 /** 页面参数（餐厅 ID），由 onLoad 注入，不再依赖 Storage 脏数据 */
 const pageOptions = ref({})
@@ -84,6 +85,24 @@ const carouselImages = computed(() => imageList.value.slice(0, 4))
 
 /** 是否有更多图片 */
 const hasMoreImages = computed(() => imageList.value.length > 4)
+
+/** 餐厅分类展示文案 */
+const categoryLabel = computed(() => translateRestaurantCategory(detail.value?.category, t))
+
+/** 餐厅标签展示列表 */
+const restaurantTags = computed(() => {
+  const raw = detail.value?.tags
+  if (!raw) return []
+  try {
+    const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw
+    if (!Array.isArray(parsed)) return []
+    return parsed
+      .map(tag => translateRestaurantTag(tag, t))
+      .filter(Boolean)
+  } catch {
+    return []
+  }
+})
 
 /** 当前轮播图索引 */
 const carouselIndex = ref(0)
@@ -413,7 +432,7 @@ onLoad((options) => {
         <view class="info-card__meta">
           <view class="meta-item">
             <text class="meta-item__icon">🍽</text>
-            <text class="meta-item__text">{{ detail.category }}</text>
+            <text class="meta-item__text">{{ categoryLabel }}</text>
           </view>
           <view class="meta-item">
             <text class="meta-item__icon">💰</text>
@@ -430,9 +449,9 @@ onLoad((options) => {
         </view>
 
         <!-- 标签 -->
-        <view v-if="detail.tags" class="tags-section">
+        <view v-if="restaurantTags.length" class="tags-section">
           <view
-            v-for="(tag, idx) in JSON.parse(detail.tags)"
+            v-for="(tag, idx) in restaurantTags"
             :key="idx"
             class="tag-item"
           >
