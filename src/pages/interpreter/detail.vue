@@ -6,7 +6,8 @@
 import { ref, computed, onMounted } from 'vue'
 import { getInterpreterDetail } from '@/api/interpreter'
 import { getCommentList, postComment, COMMENT_TARGET_TYPE } from '@/api/comment'
-import { isLoggedIn, getUser } from '@/utils/auth'
+import { isLoggedIn, getUser, getUserId } from '@/utils/auth'
+import { parseReviewImages } from '@/utils/review'
 import { t } from '@/utils/i18n'
 import { checkFavorite, addFavorite, removeFavorite, FAVORITE_TYPE } from '@/api/favorites'
 import SafeImage from '@/components/SafeImage/index.vue'
@@ -31,17 +32,11 @@ const commentPage = ref(1)
 const hasMoreComments = ref(true)
 const commentsLoading = ref(false)
 const loadingMoreComments = ref(false)
-const commentForm = ref({
-  content: '',
-  rating: 5,
-})
-const submittingComment = ref(false)
+const replyDrafts = ref({})
+const replyingCommentId = ref(null)
 
 /** 评论每页条数 */
 const COMMENT_PAGE_SIZE = 10
-
-/** 是否已登录 */
-const isUserLoggedIn = ref(isLoggedIn())
 
 /** 当前用户 */
 const currentUser = ref(getUser())
@@ -49,10 +44,9 @@ const currentUser = ref(getUser())
 /** 是否已收藏 */
 const isFavorited = ref(false)
 
-/** 是否是译员本人（防止自预约、自评价） */
-const isSelf = computed(() =>
-  currentUser.value?.role === 1 && currentUser.value?.profileId === detail.value?.id
-)
+/** 仅本人可在自己的档案下回复真实订单评价。 */
+const isSelf = computed(() => getUserId(currentUser.value) != null
+  && detail.value?.userId != null && String(getUserId(currentUser.value)) === String(detail.value.userId))
 
 /**
  * 切换收藏状态
@@ -182,6 +176,9 @@ async function loadComments(refresh = false) {
       commentList.value = [...commentList.value, ...list]
     }
     hasMoreComments.value = commentList.value.length < commentTotal.value
+  } catch {
+    if (!refresh && commentPage.value > 1) commentPage.value--
+    uni.showToast({ title: t('common.loadFailed'), icon: 'none' })
   } finally {
     commentsLoading.value = false
     loadingMoreComments.value = false
@@ -195,51 +192,29 @@ function loadMoreComments() {
   loadComments(false)
 }
 
-/** 提交评论 */
-async function handlePostComment() {
-  if (!isLoggedIn()) {
-    uni.showModal({
-      title: t('common.confirm'),
-      content: t('interpreter.loginToBook'),
-      confirmText: t('restaurant.goLogin'),
-      success(res) {
-        if (res.confirm) {
-          uni.navigateTo({ url: '/pages/login/index' })
-        }
-      },
-    })
+function showReviewImages(images, url) {
+  const urls = parseReviewImages(images)
+  previewImage({ urls, current: url })
+}
+
+async function submitInterpreterReply(item) {
+  if (!isSelf.value || replyingCommentId.value || !detail.value?.id) return
+  // 每条评价仅支持回复一次，已回复的评价不再展示输入框，这里再兜底拦截一次
+  if ((item.replies || []).length > 0) return
+  const content = (replyDrafts.value[item.id] || '').trim()
+  if (!content) {
+    uni.showToast({ title: t('interpreter.replyPlaceholder'), icon: 'none' })
     return
   }
-
-  // 检查是否是译员自己（译员不能评价自己）
-
-  // 判断条件：用户是译员(role=1) 且 有profileId 且 profileId匹配译员详情ID
-  if (currentUser.value?.role === 1 && currentUser.value?.profileId && currentUser.value?.profileId === detail.value?.id) {
-    uni.showToast({ title: t('interpreter.detail.cannotRateSelf'), icon: 'none' })
-    return
-  }
-
-  if (!commentForm.value.content.trim()) {
-    uni.showToast({ title: t('interpreter.commentPlaceholder'), icon: 'none' })
-    return
-  }
-  submittingComment.value = true
+  replyingCommentId.value = item.id
   try {
-    await postComment({
-      targetId: detail.value.id,
-      targetType: COMMENT_TARGET_TYPE.INTERPRETER,
-      content: commentForm.value.content,
-      rating: commentForm.value.rating,
-    })
-    uni.showToast({ title: t('interpreter.commentSuccess'), icon: 'success' })
-    commentForm.value.content = ''
-    commentForm.value.rating = 5
-    loadComments(true)
-  } catch {
-    /* error handled by request.js */
-  } finally {
-    submittingComment.value = false
-  }
+    await postComment({ targetId: detail.value.id, targetType: COMMENT_TARGET_TYPE.INTERPRETER,
+      parentId: item.id, content })
+    replyDrafts.value[item.id] = ''
+    uni.showToast({ title: t('interpreter.replySuccess'), icon: 'success' })
+    await loadComments(true)
+  } catch { /* request.js 已提示 */ }
+  finally { replyingCommentId.value = null }
 }
 
 /**
@@ -255,7 +230,6 @@ function previewCert(url) {
 
 onMounted(() => {
   uni.setNavigationBarTitle({ title: t('page.interpreterDetail.title') })
-  isUserLoggedIn.value = isLoggedIn()
   currentUser.value = getUser()
   // 获取页面参数（id 从上一个页面传递）
   const pages = getCurrentPages()
@@ -328,8 +302,9 @@ onMounted(() => {
         <view class="info-row">
           <text class="info-row__label">{{ t('interpreter.rating') }}</text>
           <view class="info-row__rating">
-            <text class="info-row__star">★</text>
-            <text class="info-row__rating-val">{{ detail.rating.toFixed(1) }}</text>
+            <text v-if="Number(detail.reviewCount) > 0" class="info-row__star">★</text>
+            <text class="info-row__rating-val">{{ Number(detail.reviewCount) > 0 ? Number(detail.rating || 0).toFixed(1) : t('interpreter.noRating') }}</text>
+            <text v-if="Number(detail.reviewCount) > 0" class="review-count">{{ detail.reviewCount }} {{ t('interpreter.reviewCount') }}</text>
           </view>
         </view>
         <view class="info-row info-row--last">
@@ -397,6 +372,22 @@ onMounted(() => {
               <text class="comment-time">{{ item.createTime?.split('T')[0] || '-' }}</text>
             </view>
             <text class="comment-content">{{ item.content }}</text>
+            <view v-if="parseReviewImages(item.images).length" class="review-photos">
+              <view v-for="url in parseReviewImages(item.images)" :key="url" class="review-photo"
+                @tap="showReviewImages(item.images, url)">
+                <SafeImage :src="url" mode="aspectFill" />
+              </view>
+            </view>
+            <view v-for="reply in item.replies || []" :key="reply.id" class="review-reply">
+              <text class="review-reply__author">{{ t('interpreter.interpreterReply') }}</text>
+              <text>{{ reply.content }}</text>
+            </view>
+            <view v-if="isSelf && !(item.replies && item.replies.length)" class="review-reply-form">
+              <textarea class="comment-input" v-model="replyDrafts[item.id]" :placeholder="t('interpreter.replyPlaceholder')" maxlength="500" />
+              <button class="submit-btn" :disabled="replyingCommentId !== null" @tap="submitInterpreterReply(item)">
+                {{ replyingCommentId === item.id ? t('common.submitting') : t('interpreter.replyReview') }}
+              </button>
+            </view>
           </view>
 
           <!-- 加载更多评论 -->
@@ -406,55 +397,6 @@ onMounted(() => {
           <view v-else-if="commentList.length > 0" class="no-more-comments">
             <text class="no-more-comments__text">{{ t('common.noMore') }}</text>
           </view>
-        </view>
-      </view>
-
-      <!-- 发表评论 -->
-      <view class="post-comment-card">
-        <text class="section-title">{{ t('interpreter.postComment') }}</text>
-        <view v-if="!isUserLoggedIn" class="login-tip">
-          <text class="login-tip__text">{{ t('interpreter.loginToComment') }}</text>
-          <button class="login-tip__btn" @tap="() => uni.navigateTo({ url: '/pages/login/index' })">{{ t('restaurant.goLogin') }}</button>
-        </view>
-        <view v-else-if="isSelf" class="self-tip">
-          <text class="self-tip__text">{{ t('interpreter.detail.cannotRateSelf') }}</text>
-        </view>
-        <view v-else class="comment-form">
-          <!-- 评分选择 -->
-          <view class="rating-selector">
-            <text class="rating-selector__label">{{ t('interpreter.commentRating') }}</text>
-            <view class="rating-selector__stars">
-              <view
-                v-for="i in 5"
-                :key="i"
-                class="star-option"
-                :class="{ 'star-option--active': commentForm.rating >= i }"
-                @tap="commentForm.rating = i"
-              >
-                <text class="star-option__icon">★</text>
-              </view>
-            </view>
-          </view>
-
-          <!-- 评论输入框 -->
-          <textarea
-            class="comment-input"
-            v-model="commentForm.content"
-            :placeholder="t('interpreter.commentPlaceholder')"
-            placeholder-class="comment-placeholder"
-            maxlength="500"
-          />
-          <text class="char-count">{{ commentForm.content.length }}/500</text>
-
-          <!-- 提交按钮 -->
-          <button
-            class="submit-btn"
-            :class="{ 'submit-btn--disabled': submittingComment }"
-            :disabled="submittingComment"
-            @tap="handlePostComment"
-          >
-            {{ submittingComment ? t('common.submitting') : t('common.submit') }}
-          </button>
         </view>
       </view>
 
@@ -974,14 +916,11 @@ onMounted(() => {
   }
 }
 
-/* ── 自我评价提示 ── */
-.self-tip {
-  text-align: center;
-  padding: 40rpx 0;
-
-  &__text {
-    font-size: 26rpx;
-    color: $color-text-hint;
-  }
-}
+.review-count { margin-left: 12rpx; font-size: 22rpx; color: $color-text-hint; }
+.review-photos { display: flex; gap: 12rpx; flex-wrap: wrap; margin-top: 16rpx; }
+.review-photo { width: 120rpx; height: 120rpx; border-radius: 12rpx; }
+.review-reply { display: flex; flex-direction: column; gap: 8rpx; padding: 16rpx; margin-top: 12rpx;
+  border-radius: 12rpx; background: $color-bg-page; color: $color-text-secondary; font-size: 24rpx; }
+.review-reply__author { color: $color-primary; font-weight: 600; }
+.review-reply-form { margin-top: 16rpx; }
 </style>

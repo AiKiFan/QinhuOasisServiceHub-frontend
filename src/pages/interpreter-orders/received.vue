@@ -4,7 +4,9 @@
 -->
 <script setup>
 import { ref, onMounted, computed } from 'vue'
-import { getReceivedOrders, acceptInterpreterOrder, rejectInterpreterOrder, completeInterpreterOrder } from '@/api/interpreter-order'
+import { getReceivedOrders, acceptInterpreterOrder, rejectInterpreterOrder, completeInterpreterOrder,
+  cancelInterpreterOrder, respondOrderCancelRequest, withdrawOrderCancelRequest } from '@/api/interpreter-order'
+import { resolveCancelAction } from '@/utils/order'
 import { isLoggedIn, getUser } from '@/utils/auth'
 import { t } from '@/utils/i18n'
 import SafeImage from '@/components/SafeImage/index.vue'
@@ -12,10 +14,11 @@ import SafeImage from '@/components/SafeImage/index.vue'
 /** 订单状态映射 */
 const getOrderStatus = () => ({
   0: { label: t('orders.status.pending'), color: '#9A5B00', bg: '#FFF1CC', dot: '#F59E0B' },
-  1: { label: t('orders.status.accepted'), color: '#1D5FA8', bg: '#E3EFFC', dot: '#3B82F6' },
+  1: { label: t('orders.status.upcoming'), color: '#1D5FA8', bg: '#E3EFFC', dot: '#3B82F6' },
   2: { label: t('orders.status.inService'), color: '#166B43', bg: '#DDF3E5', dot: '#22A35A' },
   3: { label: t('orders.status.completed'), color: '#53645C', bg: '#EBF0ED', dot: '#8A9992' },
   4: { label: t('orders.status.cancelled'), color: '#B83E37', bg: '#FBE7E5', dot: '#E05D55' },
+  7: { label: t('orders.status.cancelPending'), color: '#7652A0', bg: '#F0E9FA', dot: '#9B78C3' },
 })
 
 /** 服务类型映射 */
@@ -53,6 +56,94 @@ const acceptingOrderId = ref(null)
 /** 完成服务确认弹窗 */
 const showCompleteConfirm = ref(false)
 const completingOrderId = ref(null)
+
+const showCancelDialog = ref(false)
+const cancelReason = ref('')
+const cancellingOrder = ref(null)
+const cancelAction = (item) => resolveCancelAction(currentUser.value, item)
+/** 取消申请的同意/拒绝确认，复用本页暖色主题弹窗。 */
+const cancelResponseDialog = ref({ visible: false, order: null, approve: false, submitting: false })
+/** 撤回取消申请确认，复用本页暖色主题弹窗。 */
+const withdrawDialog = ref({ visible: false, order: null, submitting: false })
+
+function openCancelResponseDialog(item, approve) {
+  if (cancelAction(item) !== 'RESPOND_CANCEL' || cancelResponseDialog.value.submitting) return
+  cancelResponseDialog.value = { visible: true, order: item, approve, submitting: false }
+}
+
+function closeCancelResponseDialog() {
+  if (cancelResponseDialog.value.submitting) return
+  cancelResponseDialog.value.visible = false
+}
+
+function openCancelDialog(item) {
+  cancellingOrder.value = item
+  cancelReason.value = ''
+  showCancelDialog.value = true
+}
+
+async function handleConfirmCancel() {
+  const item = cancellingOrder.value
+  const action = cancelAction(item)
+  if (!['DIRECT_CANCEL', 'REQUEST_CANCEL'].includes(action)) return
+  try {
+    const result = await cancelInterpreterOrder(item.id, cancelReason.value.trim() || undefined)
+    const requested = result?.action ? result.action === 'cancelRequested' : action === 'REQUEST_CANCEL'
+    uni.showToast({ title: t(requested ? 'orders.cancelRequestSent' : 'orders.cancelled'), icon: 'success' })
+    showCancelDialog.value = false
+    loadList(true)
+  } catch { /* request.js 已提示 */ }
+}
+
+async function handleCancelRequest() {
+  const dialog = cancelResponseDialog.value
+  if (!dialog.visible || dialog.submitting || cancelAction(dialog.order) !== 'RESPOND_CANCEL') return
+  dialog.submitting = true
+  try {
+    await respondOrderCancelRequest(dialog.order.id, dialog.approve)
+    uni.showToast({ title: t(dialog.approve ? 'orders.cancelled' : 'orders.cancelRequestRejected'), icon: 'success' })
+    dialog.visible = false
+    await loadList(true)
+  } catch { /* request.js 已提示 */ }
+  finally { dialog.submitting = false }
+}
+
+async function handleWithdrawRequest(item) {
+  if (cancelAction(item) !== 'WITHDRAW_CANCEL' || withdrawDialog.value.submitting) return
+  withdrawDialog.value = { visible: true, order: item, submitting: false }
+}
+
+function closeWithdrawDialog() {
+  if (withdrawDialog.value.submitting) return
+  withdrawDialog.value.visible = false
+}
+
+/** 确认撤回取消申请 */
+async function handleConfirmWithdraw() {
+  const dialog = withdrawDialog.value
+  if (!dialog.visible || dialog.submitting || !dialog.order) return
+  dialog.submitting = true
+  try {
+    await withdrawOrderCancelRequest(dialog.order.id)
+    uni.showToast({ title: t('orders.cancelRequestWithdrawn'), icon: 'success' })
+    dialog.visible = false
+    await loadList(true)
+  } catch { /* request.js 已提示 */ }
+  finally { dialog.submitting = false }
+}
+
+/** 未登录提示弹窗（页面内主题弹窗） */
+const loginDialog = ref({ visible: false })
+
+function goLogin() {
+  loginDialog.value.visible = false
+  uni.navigateTo({ url: '/pages/login/index' })
+}
+
+function dismissLoginDialog() {
+  loginDialog.value.visible = false
+  uni.navigateBack()
+}
 
 /**
  * 加载订单列表
@@ -229,28 +320,17 @@ function formatEndTime(endIsoString, startIsoString) {
 const statusFilters = computed(() => [
   { value: '', label: t('common.all') },
   { value: '0', label: t('orders.status.pending') },
-  { value: '1', label: t('orders.status.accepted') },
+  { value: '1', label: t('orders.status.upcoming') },
   { value: '2', label: t('orders.status.inService') },
   { value: '3', label: t('orders.status.completed') },
   { value: '4', label: t('orders.status.cancelled') },
+  { value: '7', label: t('orders.status.cancelPending') },
 ])
 
 onMounted(() => {
   uni.setNavigationBarTitle({ title: t('page.ordersReceived.title') })
   if (!isLoggedIn()) {
-    uni.showModal({
-      title: t('common.tip'),
-      content: t('orders.loginRequired'),
-      confirmText: t('interpreter.goLogin'),
-      cancelText: t('common.cancel'),
-      success(res) {
-        if (res.confirm) {
-          uni.navigateTo({ url: '/pages/login/index' })
-        } else {
-          uni.navigateBack()
-        }
-      },
-    })
+    loginDialog.value.visible = true
     return
   }
   // 检查是否是译员
@@ -377,12 +457,29 @@ onMounted(() => {
                 {{ t('orders.acceptBtn') }}
               </button>
             </view>
-            <!-- 服务中状态 -->
-            <view v-if="item.status === 2" class="action-row">
-              <button class="action-btn action-btn--complete" @tap.stop="handleComplete(item.id)">
-                {{ t('orders.completeBtn') }}
+            <view v-if="[1, 2].includes(item.status)" class="action-row">
+              <button class="action-btn action-btn--complete" @tap.stop="handleComplete(item.id)">{{ t('orders.completeBtn') }}</button>
+            </view>
+            <view v-if="['DIRECT_CANCEL', 'REQUEST_CANCEL'].includes(cancelAction(item))" class="action-row">
+              <button class="action-btn action-btn--reject" @tap.stop="openCancelDialog(item)">
+                {{ t(cancelAction(item) === 'REQUEST_CANCEL' ? 'orders.requestCancelBtn' : 'orders.cancelBtn') }}
               </button>
             </view>
+            <view v-if="cancelAction(item) === 'WITHDRAW_CANCEL'" class="action-row">
+              <button class="action-btn action-btn--reject" @tap.stop="handleWithdrawRequest(item)">{{ t('orders.withdrawCancel') }}</button>
+            </view>
+            <view v-if="cancelAction(item) === 'RESPOND_CANCEL'" class="action-row">
+              <button class="action-btn action-btn--accept" @tap.stop="openCancelResponseDialog(item, true)">{{ t('orders.approveCancel') }}</button>
+              <button class="action-btn action-btn--reject" @tap.stop="openCancelResponseDialog(item, false)">{{ t('orders.rejectCancel') }}</button>
+            </view>
+          </view>
+          <view v-if="[1, 2, 3].includes(item.status) && !(Number(item.paidAmount) > 0)" class="payment-reminder-card">
+            <text>{{ t('orders.confirmPaymentReminder') }}</text>
+          </view>
+          <view v-if="item.status === 7" class="cancel-pending-card" @tap.stop>
+            <text>{{ t('orders.cancelRequestInfo') }}：{{ item.cancelRequestBy === 'user' ? t('orders.cancelRequestByUser') : t('orders.cancelRequestByInterpreter') }}</text>
+            <text v-if="item.cancelRequestReason">{{ item.cancelRequestReason }}</text>
+            <text v-if="item.cancelRequestTime">{{ t('orders.cancelRequestTime') }}：{{ formatDateTime(item.cancelRequestTime) }}</text>
           </view>
 
           <view class="card-time">
@@ -400,6 +497,73 @@ onMounted(() => {
       </view>
       <view v-if="orderList.length >= total && orderList.length > 0" class="no-more">
         <text class="no-more__text">{{ t('common.noMore') }}</text>
+      </view>
+    </view>
+
+    <!-- 取消申请处理：与本页接单/完成弹窗保持相同卡片、按钮和遮罩样式 -->
+    <view v-if="cancelResponseDialog.visible" class="confirm-mask" @tap.self="closeCancelResponseDialog">
+      <view class="confirm-dialog">
+        <text class="confirm-dialog__title">{{ t(cancelResponseDialog.approve ? 'orders.approveCancel' : 'orders.rejectCancel') }}</text>
+        <text class="confirm-dialog__content">{{ t(cancelResponseDialog.approve ? 'orders.approveCancelHint' : 'orders.rejectCancelHint') }}</text>
+        <view class="confirm-dialog__actions">
+          <view class="confirm-dialog__btn confirm-dialog__btn--cancel"
+            :class="{ 'confirm-dialog__btn--disabled': cancelResponseDialog.submitting }"
+            @tap="closeCancelResponseDialog"><text>{{ t('common.cancel') }}</text></view>
+          <view class="confirm-dialog__btn"
+            :class="[cancelResponseDialog.approve ? 'confirm-dialog__btn--danger' : 'confirm-dialog__btn--confirm',
+              { 'confirm-dialog__btn--disabled': cancelResponseDialog.submitting }]"
+            @tap="handleCancelRequest">
+            <text>{{ cancelResponseDialog.submitting ? t('common.submitting') : t(cancelResponseDialog.approve ? 'orders.approveCancel' : 'orders.rejectCancel') }}</text>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <view v-if="showCancelDialog" class="confirm-mask" @tap.self="showCancelDialog = false">
+      <view class="reject-dialog">
+        <text class="reject-dialog__title">{{ t(cancelAction(cancellingOrder) === 'REQUEST_CANCEL' ? 'orders.requestCancelBtn' : 'orders.cancelBtn') }}</text>
+        <text class="reject-dialog__hint">{{ t(cancelAction(cancellingOrder) === 'REQUEST_CANCEL' ? 'orders.requestCancelHint' : 'orders.cancelReasonHint') }}</text>
+        <textarea class="reject-dialog__input" v-model="cancelReason" :placeholder="t('orders.cancelReasonPlaceholder')" maxlength="200" />
+        <view class="reject-dialog__actions">
+          <view class="reject-dialog__btn reject-dialog__btn--cancel" @tap="showCancelDialog = false"><text>{{ t('common.cancel') }}</text></view>
+          <view class="reject-dialog__btn reject-dialog__btn--confirm" @tap="handleConfirmCancel"><text>{{ t('common.confirm') }}</text></view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 撤回取消申请确认弹窗 -->
+    <view v-if="withdrawDialog.visible" class="confirm-mask" @tap.self="closeWithdrawDialog">
+      <view class="confirm-dialog">
+        <text class="confirm-dialog__title">{{ t('orders.withdrawCancel') }}</text>
+        <text class="confirm-dialog__content">{{ t('orders.withdrawCancelHint') }}</text>
+        <view class="confirm-dialog__actions">
+          <view class="confirm-dialog__btn confirm-dialog__btn--cancel" @tap="closeWithdrawDialog">
+            <text>{{ t('common.cancel') }}</text>
+          </view>
+          <view
+            class="confirm-dialog__btn confirm-dialog__btn--confirm"
+            :class="{ 'confirm-dialog__btn--disabled': withdrawDialog.submitting }"
+            @tap="handleConfirmWithdraw"
+          >
+            <text>{{ withdrawDialog.submitting ? t('common.submitting') : t('common.confirm') }}</text>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 未登录提示弹窗 -->
+    <view v-if="loginDialog.visible" class="confirm-mask" @tap.self="dismissLoginDialog">
+      <view class="confirm-dialog">
+        <text class="confirm-dialog__title">{{ t('common.tip') }}</text>
+        <text class="confirm-dialog__content">{{ t('orders.loginRequired') }}</text>
+        <view class="confirm-dialog__actions">
+          <view class="confirm-dialog__btn confirm-dialog__btn--cancel" @tap="dismissLoginDialog">
+            <text>{{ t('common.cancel') }}</text>
+          </view>
+          <view class="confirm-dialog__btn confirm-dialog__btn--confirm" @tap="goLogin">
+            <text>{{ t('interpreter.goLogin') }}</text>
+          </view>
+        </view>
       </view>
     </view>
 
@@ -934,6 +1098,28 @@ onMounted(() => {
       background-color: $outdoor-primary;
       color: #ffffff;
     }
+
+    &--danger {
+      background-color: #c75450;
+      color: #ffffff;
+    }
+
+    &--disabled { opacity: 0.5; }
   }
+}
+.cancel-pending-card {
+  display: flex; flex-direction: column; gap: $space-1;
+  background: #F0E9FA; border-radius: $radius-control;
+  color: #7652A0; font-size: 24rpx; padding: $space-2 $space-3;
+  margin-bottom: $space-2; overflow-wrap: anywhere;
+}
+.payment-reminder-card {
+  background: #FFF1CC;
+  border-radius: $radius-control;
+  color: #9A5B00;
+  font-size: 24rpx;
+  line-height: 1.5;
+  padding: $space-2 $space-3;
+  margin-bottom: $space-2;
 }
 </style>
