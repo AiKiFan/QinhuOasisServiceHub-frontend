@@ -37,27 +37,45 @@ test('状态映射包含待服务、服务中、取消待确认', () => {
   assert.equal(orderStatusKey(7), 'orders.status.cancelPending')
 })
 
-test('只有订单游客可确认完成、已完成且未评可评价', () => {
+test('只有订单游客可确认完成、已完成未评且已确认收款可评价', () => {
   const tourist = { userId: 42 }, interpreter = { userId: 26 }
-  const order = { userId: 42, interpreterId: 26, profileId: 18, status: 1, isCommented: 0 }
+  const order = { userId: 42, interpreterId: 26, profileId: 18, status: 1, isCommented: 0, paidAmount: 100 }
   assert.equal(canTouristConfirmComplete(tourist, order), true)
   assert.equal(canTouristConfirmComplete(interpreter, order), false)
   assert.equal(canTouristConfirmComplete(tourist, { ...order, status: 2 }), true)
   assert.equal(canTouristConfirmComplete(tourist, { ...order, status: 7 }), false)
   assert.equal(canReviewOrder(tourist, { ...order, status: 3 }), true)
   assert.equal(canReviewOrder(tourist, { ...order, status: 3, isCommented: 1 }), false)
+  assert.equal(canReviewOrder(tourist, { ...order, status: 3, paidAmount: 0 }), false)
+  assert.equal(canReviewOrder(tourist, { ...order, status: 3, paidAmount: null }), false)
+  assert.equal(canReviewOrder(tourist, { ...order, status: 3, paidAmount: undefined }), false)
   assert.equal(canReviewOrder(interpreter, { ...order, status: 3 }), false)
 })
 
-test('取消阶段、双方权限和六小时边界', () => {
-  const created = '2026-12-21T10:00:00', now = new Date('2026-12-21T16:00:00')
-  const order = { userId: 42, interpreterId: 26, status: 1, createTime: created }
+test('已完成未确认收款的订单展示等待提示，译员侧展示确认收款提醒', () => {
+  const list = readFileSync(fileURLToPath(new URL('../src/pages/interpreter-orders/list.vue', import.meta.url)), 'utf8')
+  const detail = readFileSync(fileURLToPath(new URL('../src/pages/interpreter-orders/detail.vue', import.meta.url)), 'utf8')
+  const received = readFileSync(fileURLToPath(new URL('../src/pages/interpreter-orders/received.vue', import.meta.url)), 'utf8')
+  assert.match(list, /awaitingPaymentForReview\(item\)/)
+  assert.match(list, /orders\.reviewNeedPayment/)
+  assert.match(detail, /awaitingPaymentForReview/)
+  assert.match(detail, /orders\.reviewNeedPayment/)
+  assert.match(detail, /orders\.confirmPaymentReminder/)
+  assert.match(received, /orders\.confirmPaymentReminder/)
+})
+
+test('取消阶段、双方权限和距服务开始 12 小时边界', () => {
+  const start = '2026-12-21T22:00:00', now = new Date('2026-12-21T10:00:00')
+  const order = { userId: 42, interpreterId: 26, status: 1, startTime: start, createTime: '2026-12-19T10:00:00' }
   assert.equal(resolveCancelAction({ id: 42 }, { ...order, status: 0 }, now), 'DIRECT_CANCEL')
+  assert.equal(resolveCancelAction({ id: 26 }, { ...order, status: 0 }, now), 'NONE')
   assert.equal(resolveCancelAction({ id: 42 }, order, now), 'DIRECT_CANCEL')
   assert.equal(resolveCancelAction({ id: 26 }, order, now), 'DIRECT_CANCEL')
-  assert.equal(resolveCancelAction({ id: 42 }, order, new Date('2026-12-21T16:00:01')), 'REQUEST_CANCEL')
+  assert.equal(resolveCancelAction({ id: 42 }, order, new Date('2026-12-21T10:00:01')), 'REQUEST_CANCEL')
+  assert.equal(resolveCancelAction({ id: 42 }, { ...order, startTime: '' }, now), 'REQUEST_CANCEL')
   assert.equal(resolveCancelAction({ id: 42 }, { ...order, status: 2 }, now), 'REQUEST_CANCEL')
-  assert.equal(resolveCancelAction({ id: 42 }, { ...order, status: 3 }, now), 'REQUEST_CANCEL')
+  assert.equal(resolveCancelAction({ id: 42 }, { ...order, status: 3 }, now), 'NONE')
+  assert.equal(resolveCancelAction({ id: 26 }, { ...order, status: 3 }, now), 'NONE')
   assert.equal(resolveCancelAction({ id: 42 }, { ...order, status: 7, cancelRequestBy: 'user' }, now), 'WITHDRAW_CANCEL')
   assert.equal(resolveCancelAction({ id: 26 }, { ...order, status: 7, cancelRequestBy: 'user' }, now), 'RESPOND_CANCEL')
   assert.equal(resolveCancelAction({ id: 99 }, order, now), 'NONE')

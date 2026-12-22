@@ -87,8 +87,9 @@ async function handleConfirmCancel() {
   const action = cancelAction(item)
   if (!['DIRECT_CANCEL', 'REQUEST_CANCEL'].includes(action)) return
   try {
-    await cancelInterpreterOrder(item.id, cancelReason.value.trim() || undefined)
-    uni.showToast({ title: t(action === 'REQUEST_CANCEL' ? 'orders.cancelRequestSent' : 'orders.cancelled'), icon: 'success' })
+    const result = await cancelInterpreterOrder(item.id, cancelReason.value.trim() || undefined)
+    const requested = result?.action ? result.action === 'cancelRequested' : action === 'REQUEST_CANCEL'
+    uni.showToast({ title: t(requested ? 'orders.cancelRequestSent' : 'orders.cancelled'), icon: 'success' })
     showCancelDialog.value = false
     loadList(true)
   } catch { /* request.js 已提示 */ }
@@ -471,6 +472,9 @@ onMounted(() => {
               <button class="action-btn action-btn--accept" @tap.stop="openCancelResponseDialog(item, true)">{{ t('orders.approveCancel') }}</button>
               <button class="action-btn action-btn--reject" @tap.stop="openCancelResponseDialog(item, false)">{{ t('orders.rejectCancel') }}</button>
             </view>
+          </view>
+          <view v-if="[1, 2, 3].includes(item.status) && !(Number(item.paidAmount) > 0)" class="payment-reminder-card">
+            <text>{{ t('orders.confirmPaymentReminder') }}</text>
           </view>
           <view v-if="item.status === 7" class="cancel-pending-card" @tap.stop>
             <text>{{ t('orders.cancelRequestInfo') }}：{{ item.cancelRequestBy === 'user' ? t('orders.cancelRequestByUser') : t('orders.cancelRequestByInterpreter') }}</text>
@@ -1108,5 +1112,14 @@ onMounted(() => {
   background: #F0E9FA; border-radius: $radius-control;
   color: #7652A0; font-size: 24rpx; padding: $space-2 $space-3;
   margin-bottom: $space-2; overflow-wrap: anywhere;
+}
+.payment-reminder-card {
+  background: #FFF1CC;
+  border-radius: $radius-control;
+  color: #9A5B00;
+  font-size: 24rpx;
+  line-height: 1.5;
+  padding: $space-2 $space-3;
+  margin-bottom: $space-2;
 }
 </style>

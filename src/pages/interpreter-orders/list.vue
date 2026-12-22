@@ -7,7 +7,7 @@ import { ref, onMounted } from 'vue'
 import { getMyInterpreterOrders, cancelInterpreterOrder, completeInterpreterOrder,
   respondOrderCancelRequest, withdrawOrderCancelRequest } from '@/api/interpreter-order'
 import { isLoggedIn, getUser } from '@/utils/auth'
-import { canReviewOrder, canTouristConfirmComplete, resolveCancelAction } from '@/utils/order'
+import { canReviewOrder, canTouristConfirmComplete, isOrderTourist, resolveCancelAction } from '@/utils/order'
 import { t } from '@/utils/i18n'
 import SafeImage from '@/components/SafeImage/index.vue'
 
@@ -91,6 +91,13 @@ function cancelAction(item) {
   return resolveCancelAction(getUser(), item)
 }
 
+/** 已完成但译员尚未确认收款：展示等待提示而非评价按钮 */
+function awaitingPaymentForReview(item) {
+  return isOrderTourist(getUser(), item) && Number(item?.status) === 3
+    && Number(item?.isCommented) === 0 && item?.profileId != null
+    && !(Number(item?.paidAmount) > 0)
+}
+
 function openCancelDialog(item) {
   cancellingOrderId.value = item.id
   cancelReason.value = ''
@@ -105,8 +112,9 @@ async function handleConfirmCancel() {
     const item = orderList.value.find(order => order.id === cancellingOrderId.value)
     const action = cancelAction(item)
     if (!['DIRECT_CANCEL', 'REQUEST_CANCEL'].includes(action)) return
-    await cancelInterpreterOrder(cancellingOrderId.value, cancelReason.value.trim() || undefined)
-    uni.showToast({ title: t(action === 'REQUEST_CANCEL' ? 'orders.cancelRequestSent' : 'orders.cancelled'), icon: 'success' })
+    const result = await cancelInterpreterOrder(cancellingOrderId.value, cancelReason.value.trim() || undefined)
+    const requested = result?.action ? result.action === 'cancelRequested' : action === 'REQUEST_CANCEL'
+    uni.showToast({ title: t(requested ? 'orders.cancelRequestSent' : 'orders.cancelled'), icon: 'success' })
     showCancelDialog.value = false
     loadList(true)
   } catch {
@@ -345,6 +353,9 @@ onMounted(() => {
             <button class="action-btn action-btn--review" @tap.stop="goToDetail(item.id)">
               {{ t(Number(item.isCommented) === 1 ? 'orders.editReview' : 'orders.reviewBtn') }}
             </button>
+          </view>
+          <view v-if="awaitingPaymentForReview(item)" class="card-actions">
+            <text class="review-payment-hint">{{ t('orders.reviewNeedPayment') }}</text>
           </view>
           <view class="card-time">
             <text class="card-time__text">{{ t('orders.createTime') }}：{{ formatDateTime(item.createTime) }}</text>
@@ -1005,5 +1016,13 @@ function formatEndTime(endIsoString, startIsoString) {
   background: #F0E9FA; border-radius: $radius-control;
   color: #7652A0; font-size: 24rpx; padding: $space-2 $space-3;
   margin-bottom: $space-2; overflow-wrap: anywhere;
+}
+.review-payment-hint {
+  flex: 1;
+  text-align: center;
+  font-size: 24rpx;
+  line-height: 1.5;
+  color: $outdoor-muted;
+  padding: $space-2 0;
 }
 </style>

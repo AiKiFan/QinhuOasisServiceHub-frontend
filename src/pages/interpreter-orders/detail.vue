@@ -132,6 +132,12 @@ const isTourist = computed(() => isOrderTourist(getUser(), detail.value))
 const cancelAction = computed(() => resolveCancelAction(getUser(), detail.value))
 const canTouristComplete = computed(() => canTouristConfirmComplete(getUser(), detail.value))
 const canCreateReview = computed(() => canReviewOrder(getUser(), detail.value))
+/** 游客侧已完成但译员尚未确认收款：展示等待提示，不展示可点击评价按钮 */
+const awaitingPaymentForReview = computed(() =>
+  isTourist.value && Number(detail.value?.status) === 3
+  && Number(detail.value?.isCommented) === 0 && detail.value?.profileId != null
+  && !(Number(detail.value?.paidAmount) > 0)
+)
 
 /** 译员是否还能确认收款：自己接的单 + 已成交 + 尚未确认过 */
 const canConfirmPayment = computed(() =>
@@ -271,8 +277,8 @@ async function handleCancelOrder() {
   cancelDialog.value.submitting = true
   try {
     if (!['DIRECT_CANCEL', 'REQUEST_CANCEL'].includes(cancelAction.value)) return
-    const requested = cancelAction.value === 'REQUEST_CANCEL'
-    await cancelInterpreterOrder(detail.value.id, cancelDialog.value.reason.trim() || undefined)
+    const result = await cancelInterpreterOrder(detail.value.id, cancelDialog.value.reason.trim() || undefined)
+    const requested = result?.action ? result.action === 'cancelRequested' : cancelAction.value === 'REQUEST_CANCEL'
     uni.showToast({ title: t(requested ? 'orders.cancelRequestSent' : 'orders.cancelled'), icon: 'success' })
     cancelDialog.value.visible = false
     loadDetail()
@@ -712,11 +718,18 @@ onMounted(() => {
           </button>
         </view>
 
+        <view v-if="awaitingPaymentForReview" class="action-row">
+          <text class="review-payment-hint">{{ t('orders.reviewNeedPayment') }}</text>
+        </view>
+
         <!-- 译员侧：确认已收到线下转账 -->
         <view v-if="canConfirmPayment" class="action-row">
           <button class="action-btn action-btn--payment" @tap="openPaymentDialog">
             {{ t('orders.confirmPayment') }}
           </button>
+        </view>
+        <view v-if="canConfirmPayment" class="payment-reminder">
+          <text class="payment-reminder__text">{{ t('orders.confirmPaymentReminder') }}</text>
         </view>
 
         <!-- 已确认收款：只读提示 -->
@@ -1342,6 +1355,27 @@ onMounted(() => {
 }
 
 /* ── 确认收款 ── */
+.review-payment-hint {
+  display: block;
+  width: 100%;
+  text-align: center;
+  font-size: 24rpx;
+  line-height: 1.5;
+  color: $outdoor-muted;
+  padding: $space-2 0;
+}
+
+.payment-reminder {
+  margin-top: $space-2;
+  text-align: center;
+
+  &__text {
+    font-size: 24rpx;
+    line-height: 1.5;
+    color: $outdoor-muted;
+  }
+}
+
 .payment-badge {
   margin-top: $space-3;
   text-align: center;

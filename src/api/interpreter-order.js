@@ -47,7 +47,7 @@ export function acceptInterpreterOrder(id) {
  * 接口：POST /api/interpreter-orders/{id}/cancel
  * @param {number|string} id - 订单 ID
  * @param {string} [reason] - 取消理由（可选）
- * @returns {Promise<null>}
+ * @returns {Promise<{action:string}>} 实际动作：cancelled 直接取消 / cancelRequested 已发起申请
  */
 export function cancelInterpreterOrder(id, reason) {
   return post(`/interpreter-orders/${id}/cancel`, { reason })

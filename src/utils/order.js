@@ -45,9 +45,10 @@ export function canTouristConfirmComplete(user, order) {
 export function canReviewOrder(user, order) {
   return isOrderTourist(user, order) && Number(order?.status) === 3
     && Number(order?.isCommented) === 0 && order?.profileId != null
+    && Number(order?.paidAmount) > 0
 }
 
-/** 前端仅决定按钮文案；最终六小时边界和权限由后端重新判定。 */
+/** 前端仅决定按钮文案；最终距开始 12 小时边界和权限由后端 SQL 重新判定。 */
 export function resolveCancelAction(user, order, now = new Date()) {
   const tourist = isOrderTourist(user, order)
   const interpreter = isOrderInterpreter(user, order)
@@ -61,10 +62,10 @@ export function resolveCancelAction(user, order, now = new Date()) {
   }
   if (status === 0) return tourist ? 'DIRECT_CANCEL' : 'NONE'
   if (status === 1) {
-    const created = new Date(String(order?.createTime || '').replace(' ', 'T')).getTime()
+    const start = new Date(String(order?.startTime || '').replace(' ', 'T')).getTime()
     const time = now instanceof Date ? now.getTime() : new Date(now).getTime()
-    return Number.isFinite(created) && Number.isFinite(time) && time <= created + 6 * 60 * 60 * 1000
+    return Number.isFinite(start) && Number.isFinite(time) && start - time >= 12 * 60 * 60 * 1000
       ? 'DIRECT_CANCEL' : 'REQUEST_CANCEL'
   }
-  return [2, 3].includes(status) ? 'REQUEST_CANCEL' : 'NONE'
+  return status === 2 ? 'REQUEST_CANCEL' : 'NONE'
 }
