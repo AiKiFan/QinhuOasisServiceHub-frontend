@@ -10,7 +10,7 @@ import { addFavorite, removeFavorite, checkFavorite } from '@/api/favorites'
 import { isLoggedIn } from '@/utils/auth'
 import SafeImage from '@/components/SafeImage/index.vue'
 import { previewImage } from '@/utils/image'
-import { openAmapNavigationOnH5 } from '@/utils/map'
+import { buildMapNavigationPageUrl } from '@/utils/map'
 
 /** 景点ID */
 const spotId = ref('')
@@ -106,16 +106,23 @@ function navigateToSpot() {
     return
   }
   // #ifdef H5
-  // H5 环境：优先调起高德地图 App，不可用时回退高德网页版路线规划
-  const opened = openAmapNavigationOnH5({
+  // H5 环境：进入页面内路线规划，由路线页优先展示浏览器内导航方案
+  const navigationUrl = buildMapNavigationPageUrl({
     lng,
     lat,
-    name: spot.value.displayName || '景点位置'
+    name: spot.value.displayName || t('scenic.locationTitle'),
+    address: spot.value.address,
   })
-  if (!opened) {
+  if (!navigationUrl) {
     uni.showToast({ title: t('common.loadFailed'), icon: 'none' })
     return
   }
+  uni.navigateTo({
+    url: navigationUrl,
+    fail: () => {
+      uni.showToast({ title: t('common.loadFailed'), icon: 'none' })
+    },
+  })
   // #endif
   // #ifndef H5
   uni.openLocation({

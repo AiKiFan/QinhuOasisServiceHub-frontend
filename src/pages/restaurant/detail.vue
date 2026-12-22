@@ -12,7 +12,7 @@ import { language, t } from '@/utils/i18n'
 import { checkFavorite, addFavorite, removeFavorite, FAVORITE_TYPE } from '@/api/favorites'
 import SafeImage from '@/components/SafeImage/index.vue'
 import { previewImage } from '@/utils/image'
-import { openAmapNavigationOnH5 } from '@/utils/map'
+import { buildMapNavigationPageUrl } from '@/utils/map'
 
 /** 页面参数（餐厅 ID），由 onLoad 注入，不再依赖 Storage 脏数据 */
 const pageOptions = ref({})
@@ -273,16 +273,23 @@ function openMap() {
     return
   }
   // #ifdef H5
-  // H5 环境：优先调起高德地图 App，不可用时回退高德网页版路线规划
-  const opened = openAmapNavigationOnH5({
+  // H5 环境：进入页面内路线规划，由路线页优先展示浏览器内导航方案
+  const navigationUrl = buildMapNavigationPageUrl({
     lng,
     lat,
-    name: detail.value.displayName || t('restaurant.locationTitle')
+    name: detail.value.displayName || t('restaurant.locationTitle'),
+    address: detail.value.address,
   })
-  if (!opened) {
+  if (!navigationUrl) {
     uni.showToast({ title: t('restaurant.noLocation'), icon: 'none' })
     return
   }
+  uni.navigateTo({
+    url: navigationUrl,
+    fail: () => {
+      uni.showToast({ title: t('restaurant.navigationFailed'), icon: 'none' })
+    },
+  })
   // #endif
   // #ifndef H5
   uni.openLocation({
