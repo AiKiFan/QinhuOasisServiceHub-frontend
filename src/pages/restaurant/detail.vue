@@ -12,6 +12,7 @@ import { language, t } from '@/utils/i18n'
 import { checkFavorite, addFavorite, removeFavorite, FAVORITE_TYPE } from '@/api/favorites'
 import SafeImage from '@/components/SafeImage/index.vue'
 import { previewImage } from '@/utils/image'
+import { openAmapNavigationOnH5 } from '@/utils/map'
 
 /** 页面参数（餐厅 ID），由 onLoad 注入，不再依赖 Storage 脏数据 */
 const pageOptions = ref({})
@@ -267,13 +268,21 @@ function openMap() {
   }
   const lat = parseFloat(detail.value.lat)
   const lng = parseFloat(detail.value.lng)
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+    uni.showToast({ title: t('restaurant.noLocation'), icon: 'none' })
+    return
+  }
   // #ifdef H5
-  // H5 环境：打开高德地图网页版，页面顶部有"到这里"按钮
-  const name = encodeURIComponent(detail.value.displayName || t('restaurant.locationTitle'))
-  window.open(
-    `https://ditu.amap.com/?geo=${lng},${lat}&name=${name}`,
-    '_blank'
-  )
+  // H5 环境：优先调起高德地图 App，不可用时回退高德网页版路线规划
+  const opened = openAmapNavigationOnH5({
+    lng,
+    lat,
+    name: detail.value.displayName || t('restaurant.locationTitle')
+  })
+  if (!opened) {
+    uni.showToast({ title: t('restaurant.noLocation'), icon: 'none' })
+    return
+  }
   // #endif
   // #ifndef H5
   uni.openLocation({

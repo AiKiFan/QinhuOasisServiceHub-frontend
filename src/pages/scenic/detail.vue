@@ -10,6 +10,7 @@ import { addFavorite, removeFavorite, checkFavorite } from '@/api/favorites'
 import { isLoggedIn } from '@/utils/auth'
 import SafeImage from '@/components/SafeImage/index.vue'
 import { previewImage } from '@/utils/image'
+import { openAmapNavigationOnH5 } from '@/utils/map'
 
 /** 景点ID */
 const spotId = ref('')
@@ -100,13 +101,21 @@ function navigateToSpot() {
   if (!spot.value.lat || !spot.value.lng) return
   const lat = parseFloat(spot.value.lat)
   const lng = parseFloat(spot.value.lng)
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+    uni.showToast({ title: t('common.loadFailed'), icon: 'none' })
+    return
+  }
   // #ifdef H5
-  // H5 环境：打开高德地图网页版，页面顶部有"到这里"按钮
-  const name = encodeURIComponent(spot.value.displayName || '景点位置')
-  window.open(
-    `https://ditu.amap.com/?geo=${lng},${lat}&name=${name}`,
-    '_blank'
-  )
+  // H5 环境：优先调起高德地图 App，不可用时回退高德网页版路线规划
+  const opened = openAmapNavigationOnH5({
+    lng,
+    lat,
+    name: spot.value.displayName || '景点位置'
+  })
+  if (!opened) {
+    uni.showToast({ title: t('common.loadFailed'), icon: 'none' })
+    return
+  }
   // #endif
   // #ifndef H5
   uni.openLocation({
