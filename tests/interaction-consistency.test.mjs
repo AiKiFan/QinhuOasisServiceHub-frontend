@@ -132,6 +132,18 @@ test('搜索页失败展示错误态与重试，不再吞错成空结果', () =>
   assert.match(source, /common\.retry/)
 })
 
+test('登录成功只保存后端 LoginVO 实际返回的 userId，不再写入不存在的 id', () => {
+  const source = readFileSync(join(root, 'src/pages/login/index.vue'), 'utf8')
+  assert.doesNotMatch(source, /id:\s*res\.id/)
+  assert.match(source, /userId:\s*res\.userId/)
+})
+
+test('首页 Hero 兼容景点分页返回结构并读取首条景点封面', () => {
+  const source = readFileSync(join(root, 'src/components/HomeHero/index.vue'), 'utf8')
+  assert.match(source, /result\?\.\s*list|result\.list/)
+  assert.match(source, /scenic\.value\s*=\s*list\.length\s*>\s*0\s*\?\s*list\[0\]/)
+})
+
 test('请求失败后页面不再重复弹 loadFailed toast', () => {
   const files = collectVueFiles(join(root, 'src/pages'))
   const allowed = new Set([

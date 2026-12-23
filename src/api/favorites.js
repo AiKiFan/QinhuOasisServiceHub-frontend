@@ -5,7 +5,7 @@
 import { get, post, del } from '@/utils/request'
 
 /**
- * 获取所有收藏（分类型返回）
+ * 获取所有收藏（分类型返回）；兼容旧调用，收藏列表页已改用按类型分页接口
  */
 export function getAllFavorites() {
   return get('/favorites')
