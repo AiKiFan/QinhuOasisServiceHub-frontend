@@ -6,11 +6,12 @@
 import { ref, computed, onMounted } from 'vue'
 import { getInterpreterDetail } from '@/api/interpreter'
 import { getCommentList, postComment, COMMENT_TARGET_TYPE } from '@/api/comment'
-import { isLoggedIn, getUser, getUserId } from '@/utils/auth'
+import { isLoggedIn, getUser, getUserId, navigateToLogin } from '@/utils/auth'
 import { parseReviewImages } from '@/utils/review'
 import { t } from '@/utils/i18n'
 import { checkFavorite, addFavorite, removeFavorite, FAVORITE_TYPE } from '@/api/favorites'
 import SafeImage from '@/components/SafeImage/index.vue'
+import AppConfirmDialog from '@/components/AppConfirmDialog/index.vue'
 import { previewImage } from '@/utils/image'
 
 // SafeImage 已导入，无需额外操作
@@ -44,6 +45,18 @@ const currentUser = ref(getUser())
 /** 是否已收藏 */
 const isFavorited = ref(false)
 
+/** 未登录提示弹窗 */
+const loginDialog = ref({ visible: false, content: '' })
+
+function showLoginPrompt(content) {
+  loginDialog.value = { visible: true, content }
+}
+
+function handleLoginConfirm() {
+  loginDialog.value.visible = false
+  navigateToLogin()
+}
+
 /** 仅本人可在自己的档案下回复真实订单评价。 */
 const isSelf = computed(() => getUserId(currentUser.value) != null
   && detail.value?.userId != null && String(getUserId(currentUser.value)) === String(detail.value.userId))
@@ -56,16 +69,7 @@ async function toggleFavorite() {
   if (!interpreter) return
 
   if (!isLoggedIn()) {
-    uni.showModal({
-      title: t('common.confirm'),
-      content: '请先登录后再收藏',
-      confirmText: t('restaurant.goLogin'),
-      success(res) {
-        if (res.confirm) {
-          uni.navigateTo({ url: '/pages/login/index' })
-        }
-      },
-    })
+    showLoginPrompt(t('common.loginRequired'))
     return
   }
 
@@ -82,7 +86,6 @@ async function toggleFavorite() {
   } catch (error) {
     // API调用失败,恢复状态
     isFavorited.value = !isFavorited.value
-    uni.showToast({ title: t('common.loadFailed'), icon: 'none' })
   }
 }
 
@@ -130,16 +133,7 @@ async function loadDetail() {
  */
 function goToBooking() {
   if (!isLoggedIn()) {
-    uni.showModal({
-      title: t('common.confirm'),
-      content: t('interpreter.loginToBook'),
-      confirmText: t('restaurant.goLogin'),
-      success(res) {
-        if (res.confirm) {
-          uni.navigateTo({ url: '/pages/login/index' })
-        }
-      },
-    })
+    showLoginPrompt(t('interpreter.loginToBook'))
     return
   }
   uni.navigateTo({
@@ -178,7 +172,6 @@ async function loadComments(refresh = false) {
     hasMoreComments.value = commentList.value.length < commentTotal.value
   } catch {
     if (!refresh && commentPage.value > 1) commentPage.value--
-    uni.showToast({ title: t('common.loadFailed'), icon: 'none' })
   } finally {
     commentsLoading.value = false
     loadingMoreComments.value = false
@@ -408,6 +401,14 @@ onMounted(() => {
 
     <!-- 底部占位（避免按钮遮挡内容） -->
     <view class="bottom-placeholder"></view>
+
+    <AppConfirmDialog
+      v-model:visible="loginDialog.visible"
+      :title="t('common.tip')"
+      :content="loginDialog.content"
+      :confirm-text="t('interpreter.goLogin')"
+      @confirm="handleLoginConfirm"
+    />
   </view>
 </template>
 

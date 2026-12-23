@@ -4,11 +4,6 @@
 -->
 <template>
   <view class="parking-page">
-    <!-- 导航栏 -->
-    <view class="navbar">
-      <text class="navbar__title">{{ t('page.parkingDetail.title') }}</text>
-    </view>
-
     <!-- 区域 Tab 切换 -->
     <scroll-view scroll-x class="zone-tabs">
       <view class="zone-tabs__inner">
@@ -230,7 +225,7 @@
 <script>
 import { getParkingZones, getZoneSpots, bookSpot, settleSpot, getSpotOccupant } from '@/api/parking'
 import { t } from '@/utils/i18n'
-import { getUser, isLoggedIn, isAdmin } from '@/utils/auth'
+import { getUser, isLoggedIn, isAdmin, navigateToLogin } from '@/utils/auth'
 import TabBar from '@/components/TabBar/index.vue'
 import LicensePlateInput from '@/components/LicensePlateInput/index.vue'
 
@@ -306,7 +301,7 @@ export default {
         }
         this.loadSpots()
       } catch (e) {
-        uni.showToast({ title: t('common.loadFailed'), icon: 'none' })
+        // 错误已在 request.js 中处理
       }
     },
     async loadSpots() {
@@ -400,7 +395,7 @@ export default {
     },
     goLogin() {
       this.showLoginHint = false
-      uni.navigateTo({ url: '/pages/login/index' })
+      navigateToLogin()
     },
     prepareSettleDetail(spot) {
       const now = new Date()
@@ -480,17 +475,6 @@ export default {
   padding-bottom: $space-tab-bar;
   padding-bottom: calc(#{$space-tab-bar} + constant(safe-area-inset-bottom));
   padding-bottom: calc(#{$space-tab-bar} + env(safe-area-inset-bottom));
-}
-
-.navbar {
-  background: linear-gradient(135deg, $color-primary 0%, #D4784E 100%);
-  padding: 24rpx 32rpx;
-  box-shadow: 0 4rpx 16rpx rgba($color-primary, 0.25);
-  &__title {
-    font-size: 36rpx;
-    color: #fff;
-    font-weight: 700;
-  }
 }
 
 .zone-tabs {

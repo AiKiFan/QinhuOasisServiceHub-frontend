@@ -5,9 +5,10 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import { createInterpreterOrder } from '@/api/interpreter-order'
-import { isLoggedIn, getUser } from '@/utils/auth'
+import { isLoggedIn, getUser, navigateToLogin } from '@/utils/auth'
 import { generateIdempotencyKey } from '@/utils/request'
 import { t } from '@/utils/i18n'
+import AppConfirmDialog from '@/components/AppConfirmDialog/index.vue'
 
 /** 当前用户 */
 const currentUser = ref(getUser())
@@ -48,6 +49,21 @@ const hourlyRate = ref(50)
 
 /** 提交中状态 */
 const submitting = ref(false)
+
+/** 未登录提示弹窗 */
+const showLoginDialog = ref(false)
+/** 不能预约自己提示弹窗 */
+const showSelfBookingDialog = ref(false)
+
+function goLogin() {
+  showLoginDialog.value = false
+  navigateToLogin()
+}
+
+function handleSelfBookingConfirm() {
+  showSelfBookingDialog.value = false
+  uni.navigateBack()
+}
 
 /** 生成未来7天日期选项 */
 const dateRange = computed(() => {
@@ -128,16 +144,7 @@ async function handleSubmit() {
   if (submitting.value) return
 
   if (!isLoggedIn()) {
-    uni.showModal({
-      title: t('common.tip'),
-      content: t('interpreter.booking.loginRequired'),
-      confirmText: t('interpreter.goLogin'),
-      success(res) {
-        if (res.confirm) {
-          uni.navigateTo({ url: '/pages/login/index' })
-        }
-      },
-    })
+    showLoginDialog.value = true
     return
   }
 
@@ -209,14 +216,7 @@ onMounted(() => {
 
   // 判断条件：用户是译员(role=1) 且 有profileId 且 profileId匹配
   if (currentUser.value?.role === 1 && currentUser.value?.profileId && currentUser.value?.profileId === profileId) {
-    uni.showModal({
-      title: t('common.tip'),
-      content: t('interpreter.booking.cannotBookSelf'),
-      showCancel: false,
-      success() {
-        uni.navigateBack()
-      },
-    })
+    showSelfBookingDialog.value = true
   }
 })
 </script>
@@ -362,6 +362,22 @@ onMounted(() => {
       {{ submitting ? t('common.submitting') : t('interpreter.booking.submitBtn') }}
     </button>
   </view>
+
+  <AppConfirmDialog
+    v-model:visible="showLoginDialog"
+    :title="t('common.tip')"
+    :content="t('interpreter.booking.loginRequired')"
+    :confirm-text="t('interpreter.goLogin')"
+    @confirm="goLogin"
+  />
+  <AppConfirmDialog
+    v-model:visible="showSelfBookingDialog"
+    :title="t('common.tip')"
+    :content="t('interpreter.booking.cannotBookSelf')"
+    :confirm-text="t('common.confirm')"
+    :show-cancel="false"
+    @confirm="handleSelfBookingConfirm"
+  />
 </template>
 
 <style lang="scss" scoped>

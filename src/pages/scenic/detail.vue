@@ -7,9 +7,10 @@ import { ref, onMounted } from 'vue'
 import { t } from '@/utils/i18n'
 import { getScenicSpotDetail } from '@/api/scenic'
 import { addFavorite, removeFavorite, checkFavorite } from '@/api/favorites'
-import { isLoggedIn } from '@/utils/auth'
+import { isLoggedIn, navigateToLogin } from '@/utils/auth'
 import SafeImage from '@/components/SafeImage/index.vue'
 import { previewImage } from '@/utils/image'
+import { buildMapNavigationPageUrl } from '@/utils/map'
 
 /** 景点ID */
 const spotId = ref('')
@@ -76,14 +77,13 @@ async function toggleFavorite() {
     }
   } catch {
     isFavorited.value = !isFavorited.value
-    uni.showToast({ title: t('common.loadFailed'), icon: 'none' })
   }
 }
 
 /** 导航到登录页 */
 function goLogin() {
   showLoginHint.value = false
-  uni.navigateTo({ url: '/pages/login/index' })
+  navigateToLogin()
 }
 
 /**
@@ -100,13 +100,28 @@ function navigateToSpot() {
   if (!spot.value.lat || !spot.value.lng) return
   const lat = parseFloat(spot.value.lat)
   const lng = parseFloat(spot.value.lng)
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+    uni.showToast({ title: t('common.loadFailed'), icon: 'none' })
+    return
+  }
   // #ifdef H5
-  // H5 环境：打开高德地图网页版，页面顶部有"到这里"按钮
-  const name = encodeURIComponent(spot.value.displayName || '景点位置')
-  window.open(
-    `https://ditu.amap.com/?geo=${lng},${lat}&name=${name}`,
-    '_blank'
-  )
+  // H5 环境：进入页面内路线规划，由路线页优先展示浏览器内导航方案
+  const navigationUrl = buildMapNavigationPageUrl({
+    lng,
+    lat,
+    name: spot.value.displayName || t('scenic.locationTitle'),
+    address: spot.value.address,
+  })
+  if (!navigationUrl) {
+    uni.showToast({ title: t('common.loadFailed'), icon: 'none' })
+    return
+  }
+  uni.navigateTo({
+    url: navigationUrl,
+    fail: () => {
+      uni.showToast({ title: t('common.loadFailed'), icon: 'none' })
+    },
+  })
   // #endif
   // #ifndef H5
   uni.openLocation({
@@ -215,11 +230,6 @@ onMounted(() => {
         <view class="interpreter-btn interpreter-btn--primary interpreter-btn--full" @tap="goLogin">{{ t('auth.login') }}</view>
         <view class="interpreter-btn interpreter-btn--cancel interpreter-btn--full" @tap="showLoginHint = false">{{ t('common.cancel') }}</view>
       </view>
-    </view>
-
-    <!-- 返回按钮 -->
-    <view class="back-btn" @tap="() => uni.navigateBack()">
-      <text class="back-btn__icon">‹</text>
     </view>
   </view>
 </template>
@@ -437,24 +447,5 @@ onMounted(() => {
   color: $color-text-secondary;
   line-height: 1.6;
   margin-bottom: 32rpx;
-}
-
-.back-btn {
-  position: fixed;
-  top: 80rpx;
-  left: 24rpx;
-  width: 64rpx;
-  height: 64rpx;
-  background-color: rgba(0, 0, 0, 0.4);
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-
-  &__icon {
-    font-size: 40rpx;
-    color: #ffffff;
-    font-weight: bold;
-  }
 }
 </style>

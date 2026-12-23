@@ -7,11 +7,13 @@ import { ref, computed, watch } from 'vue'
 import { onLoad, onShow } from '@dcloudio/uni-app'
 import { getRestaurantDetail } from '@/api/restaurant'
 import { getCommentList, postComment, COMMENT_TARGET_TYPE } from '@/api/comment'
-import { isLoggedIn, getUser } from '@/utils/auth'
+import { isLoggedIn, getUser, navigateToLogin } from '@/utils/auth'
 import { language, t } from '@/utils/i18n'
 import { checkFavorite, addFavorite, removeFavorite, FAVORITE_TYPE } from '@/api/favorites'
 import SafeImage from '@/components/SafeImage/index.vue'
 import { previewImage } from '@/utils/image'
+import { buildMapNavigationPageUrl } from '@/utils/map'
+import { translateRestaurantCategory, translateRestaurantTag } from '@/utils/restaurant'
 
 /** 页面参数（餐厅 ID），由 onLoad 注入，不再依赖 Storage 脏数据 */
 const pageOptions = ref({})
@@ -84,6 +86,24 @@ const carouselImages = computed(() => imageList.value.slice(0, 4))
 /** 是否有更多图片 */
 const hasMoreImages = computed(() => imageList.value.length > 4)
 
+/** 餐厅分类展示文案 */
+const categoryLabel = computed(() => translateRestaurantCategory(detail.value?.category, t))
+
+/** 餐厅标签展示列表 */
+const restaurantTags = computed(() => {
+  const raw = detail.value?.tags
+  if (!raw) return []
+  try {
+    const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw
+    if (!Array.isArray(parsed)) return []
+    return parsed
+      .map(tag => translateRestaurantTag(tag, t))
+      .filter(Boolean)
+  } catch {
+    return []
+  }
+})
+
 /** 当前轮播图索引 */
 const carouselIndex = ref(0)
 
@@ -113,7 +133,6 @@ async function toggleFavorite() {
     }
   } catch (error) {
     isFavorited.value = previousState
-    uni.showToast({ title: t('common.loadFailed'), icon: 'none' })
   }
 }
 
@@ -254,7 +273,7 @@ async function handlePostComment() {
 /** 导航到登录页 */
 function goToLogin() {
   showLoginHint.value = false
-  uni.navigateTo({ url: '/pages/login/index' })
+  navigateToLogin()
 }
 
 /**
@@ -267,13 +286,28 @@ function openMap() {
   }
   const lat = parseFloat(detail.value.lat)
   const lng = parseFloat(detail.value.lng)
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+    uni.showToast({ title: t('restaurant.noLocation'), icon: 'none' })
+    return
+  }
   // #ifdef H5
-  // H5 环境：打开高德地图网页版，页面顶部有"到这里"按钮
-  const name = encodeURIComponent(detail.value.displayName || t('restaurant.locationTitle'))
-  window.open(
-    `https://ditu.amap.com/?geo=${lng},${lat}&name=${name}`,
-    '_blank'
-  )
+  // H5 环境：进入页面内路线规划，由路线页优先展示浏览器内导航方案
+  const navigationUrl = buildMapNavigationPageUrl({
+    lng,
+    lat,
+    name: detail.value.displayName || t('restaurant.locationTitle'),
+    address: detail.value.address,
+  })
+  if (!navigationUrl) {
+    uni.showToast({ title: t('restaurant.noLocation'), icon: 'none' })
+    return
+  }
+  uni.navigateTo({
+    url: navigationUrl,
+    fail: () => {
+      uni.showToast({ title: t('restaurant.navigationFailed'), icon: 'none' })
+    },
+  })
   // #endif
   // #ifndef H5
   uni.openLocation({
@@ -397,7 +431,7 @@ onLoad((options) => {
         <view class="info-card__meta">
           <view class="meta-item">
             <text class="meta-item__icon">🍽</text>
-            <text class="meta-item__text">{{ detail.category }}</text>
+            <text class="meta-item__text">{{ categoryLabel }}</text>
           </view>
           <view class="meta-item">
             <text class="meta-item__icon">💰</text>
@@ -414,9 +448,9 @@ onLoad((options) => {
         </view>
 
         <!-- 标签 -->
-        <view v-if="detail.tags" class="tags-section">
+        <view v-if="restaurantTags.length" class="tags-section">
           <view
-            v-for="(tag, idx) in JSON.parse(detail.tags)"
+            v-for="(tag, idx) in restaurantTags"
             :key="idx"
             class="tag-item"
           >
@@ -483,7 +517,7 @@ onLoad((options) => {
         <text class="section-title">{{ t('restaurant.postComment') }}</text>
         <view v-if="!isUserLoggedIn" class="login-tip">
           <text class="login-tip__text">{{ t('restaurant.loginToComment') }}</text>
-          <button class="login-tip__btn" @tap="() => uni.navigateTo({ url: '/pages/login/index' })">{{ t('restaurant.goLogin') }}</button>
+          <button class="login-tip__btn" @tap="goToLogin">{{ t('restaurant.goLogin') }}</button>
         </view>
         <view v-else class="comment-form">
           <!-- 评分选择 -->

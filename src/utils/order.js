@@ -48,6 +48,12 @@ export function canReviewOrder(user, order) {
     && Number(order?.paidAmount) > 0
 }
 
+/** 译员是否可确认收款：本人订单、已接单或服务中/已完成、尚未确认收款 */
+export function canConfirmInterpreterPayment(user, order) {
+  return isOrderInterpreter(user, order) && [1, 2, 3].includes(Number(order?.status))
+    && !(Number(order?.paidAmount) > 0)
+}
+
 /** 前端仅决定按钮文案；最终距开始 12 小时边界和权限由后端 SQL 重新判定。 */
 export function resolveCancelAction(user, order, now = new Date()) {
   const tourist = isOrderTourist(user, order)

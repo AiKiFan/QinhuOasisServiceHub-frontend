@@ -6,6 +6,7 @@
 import { ref, onMounted } from 'vue'
 import { getRestaurantRank } from '@/api/restaurant'
 import { t } from '@/utils/i18n'
+import { translateRestaurantCategory } from '@/utils/restaurant'
 import TabBar from '@/components/TabBar/index.vue'
 import AppNavBar from '@/components/AppNavBar/index.vue'
 import AppButton from '@/components/AppButton/index.vue'
@@ -121,7 +122,7 @@ onMounted(() => {
           <text class="rank-card__name">{{ item.displayName }}</text>
 
           <view class="rank-card__meta">
-            <text class="rank-card__category">{{ item.category }}</text>
+            <text class="rank-card__category">{{ translateRestaurantCategory(item.category, t) }}</text>
             <text class="rank-card__reviews">{{ item.reviewCount }} {{ t('rank.reviewCount') }}</text>
           </view>
 

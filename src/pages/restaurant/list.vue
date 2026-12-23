@@ -7,18 +7,27 @@ import { ref, onMounted, computed } from 'vue'
 import { getRestaurantList } from '@/api/restaurant'
 import { buildAccessibleUrl } from '@/utils/image'
 import { t, getLanguage } from '@/utils/i18n'
+import { translateRestaurantCategory } from '@/utils/restaurant'
 import TabBar from '@/components/TabBar/index.vue'
 
+/** 分类筛选项：value 传后端可识别的中文分类，label 随语言切换 */
+const CATEGORY_OPTIONS = [
+  { value: '', labelKey: 'restaurant.category.all' },
+  { value: '中餐', labelKey: 'restaurant.category.chinese' },
+  { value: '西餐', labelKey: 'restaurant.category.western' },
+  { value: '快餐', labelKey: 'restaurant.category.fastfood' },
+  { value: '甜品', labelKey: 'restaurant.category.dessert' },
+  { value: '咖啡', labelKey: 'restaurant.category.coffee' },
+  { value: '小吃', labelKey: 'restaurant.category.snack' },
+  { value: '茶饮', labelKey: 'restaurant.category.tea' },
+  { value: '其他', labelKey: 'restaurant.category.other' },
+]
+
 /** 分类筛选选项（支持国际化） */
-const CATEGORIES = computed(() => [
-  t('restaurant.category.all'),
-  t('restaurant.category.chinese'),
-  t('restaurant.category.western'),
-  t('restaurant.category.fastfood'),
-  t('restaurant.category.dessert'),
-  t('restaurant.category.snack'),
-  t('restaurant.category.tea'),
-])
+const CATEGORIES = computed(() => CATEGORY_OPTIONS.map(item => ({
+  value: item.value,
+  label: t(item.labelKey),
+})))
 
 /** 当前选中分类，空字符串代表"全部" */
 const activeCategory = ref('')
@@ -80,7 +89,7 @@ async function loadMore() {
  * @param {string} cat
  */
 function switchCategory(cat) {
-  activeCategory.value = cat === t('restaurant.category.all') ? '' : cat
+  activeCategory.value = cat
   loadList()
 }
 
@@ -116,12 +125,12 @@ onMounted(() => {
         <view class="list-filter__inner">
           <view
             v-for="cat in CATEGORIES"
-            :key="cat"
+            :key="cat.value"
             class="list-filter__tag"
-            :class="{ 'list-filter__tag--active': (cat === '全部' && activeCategory === '') || activeCategory === cat }"
-            @tap="switchCategory(cat)"
+            :class="{ 'list-filter__tag--active': activeCategory === cat.value }"
+            @tap="switchCategory(cat.value)"
           >
-            {{ cat }}
+            {{ cat.label }}
           </view>
         </view>
       </scroll-view>
@@ -164,7 +173,7 @@ onMounted(() => {
         <view class="rest-card__info">
           <text class="rest-card__name">{{ item.displayName }}</text>
           <view class="rest-card__meta">
-            <text class="rest-card__category">{{ item.category }}</text>
+            <text class="rest-card__category">{{ translateRestaurantCategory(item.category, t) }}</text>
             <text class="rest-card__hours">{{ item.businessHours }}</text>
           </view>
           <view class="rest-card__bottom">

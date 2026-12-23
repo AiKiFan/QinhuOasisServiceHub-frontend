@@ -4,16 +4,24 @@
 -->
 <script setup>
 import { ref, onMounted } from 'vue'
+import { onLoad } from '@dcloudio/uni-app'
 import { login } from '@/api/auth'
-import { saveToken, saveUser } from '@/utils/auth'
+import { saveToken, saveUser, buildLoginUrl, normalizeLoginRedirect } from '@/utils/auth'
 import { t, toggleLanguage } from '@/utils/i18n'
 import PasswordInput from '@/components/PasswordInput/index.vue'
 
-/** 语言切换并刷新页面 */
+/** 登录成功后的回跳地址 */
+const redirectTarget = ref('')
+
+/** 语言切换并刷新页面（保留回跳地址） */
 function switchLang() {
   toggleLanguage()
-  uni.redirectTo({ url: '/pages/login/index' })
+  uni.redirectTo({ url: buildLoginUrl(redirectTarget.value) })
 }
+
+onLoad((options) => {
+  redirectTarget.value = normalizeLoginRedirect(options?.redirect)
+})
 
 /** 表单字段 */
 const username = ref('')
@@ -42,8 +50,7 @@ async function handleLogin() {
     const res = await login(username.value.trim(), password.value)
     saveToken(res.token)
     saveUser({
-      id: res.id,
-      userId: res.userId ?? res.id,
+      userId: res.userId,
       username: res.username,
       nickname: res.nickname,
       role: res.role,
@@ -51,7 +58,7 @@ async function handleLogin() {
       profileId: res.profileId, // 译员档案ID（仅译员身份有值）
     })
     uni.showToast({ title: t('auth.loginSuccess'), icon: 'success' })
-    setTimeout(() => uni.reLaunch({ url: '/pages/profile/index' }), 800)
+    setTimeout(() => uni.reLaunch({ url: redirectTarget.value || '/pages/profile/index' }), 800)
   } catch (err) {
     // 错误已在 request.js 中统一提示，无需重复处理
   } finally {

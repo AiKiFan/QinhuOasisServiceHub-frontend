@@ -156,15 +156,6 @@ onMounted(() => {
 
 <template>
   <view class="profile-edit-page">
-    <!-- 头部导航 -->
-    <view class="nav-bar">
-      <view class="nav-bar__back" @tap="() => uni.navigateBack()">
-        <text class="nav-bar__back-icon">←</text>
-      </view>
-      <text class="nav-bar__title">{{ t('profile.edit.title') }}</text>
-      <view class="nav-bar__placeholder"></view>
-    </view>
-
     <!-- 加载中状态 -->
     <view v-if="loading" class="status">
       <text class="status__text">{{ t('common.loading') }}</text>
@@ -258,41 +249,6 @@ onMounted(() => {
 .profile-edit-page {
   min-height: 100vh;
   background-color: $color-bg-page;
-}
-
-/* ── 头部导航 ── */
-.nav-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  height: 88rpx;
-  padding: 0 24rpx;
-  background-color: $color-bg-card;
-  border-bottom: 2rpx solid $color-divider;
-
-  &__back {
-    width: 64rpx;
-    height: 64rpx;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  &__back-icon {
-    font-size: 48rpx;
-    color: $color-text-primary;
-    font-weight: 600;
-  }
-
-  &__title {
-    font-size: 32rpx;
-    font-weight: 600;
-    color: $color-text-primary;
-  }
-
-  &__placeholder {
-    width: 64rpx;
-  }
 }
 
 .status {

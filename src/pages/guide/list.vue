@@ -3,7 +3,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
 import { getGuideList } from '@/api/guide'
-import { isLoggedIn } from '@/utils/auth'
+import { isLoggedIn, navigateToLogin } from '@/utils/auth'
 import { getLanguage, t } from '@/utils/i18n'
 import SafeImage from '@/components/SafeImage/index.vue'
 
@@ -68,7 +68,7 @@ function goDetail(id) {
 
 function goPublish() {
   if (!isLoggedIn()) {
-    uni.navigateTo({ url: '/pages/login/index' })
+    navigateToLogin()
     return
   }
   uni.navigateTo({ url: '/pages/guide/publish' })

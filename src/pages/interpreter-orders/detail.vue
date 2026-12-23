@@ -17,9 +17,9 @@ import {
 import { postComment, getCommentList, COMMENT_TARGET_TYPE } from '@/api/comment'
 import { uploadImage } from '@/utils/upload'
 import { parseReviewImages, findReviewForOrder } from '@/utils/review'
-import { isLoggedIn, getUser } from '@/utils/auth'
+import { isLoggedIn, getUser, navigateToLogin } from '@/utils/auth'
 import { isOrderInterpreter as checkOrderInterpreter, isOrderTourist, canTouristConfirmComplete,
-  canReviewOrder, resolveCancelAction, resolveOrderTotal } from '@/utils/order'
+  canReviewOrder, resolveCancelAction, resolveOrderTotal, canConfirmInterpreterPayment } from '@/utils/order'
 import { t } from '@/utils/i18n'
 import SafeImage from '@/components/SafeImage/index.vue'
 
@@ -64,7 +64,7 @@ const loginDialog = ref({ visible: false })
 
 function goLogin() {
   loginDialog.value.visible = false
-  uni.navigateTo({ url: '/pages/login/index' })
+  navigateToLogin()
 }
 
 function dismissLoginDialog() {
@@ -141,9 +141,7 @@ const awaitingPaymentForReview = computed(() =>
 
 /** 译员是否还能确认收款：自己接的单 + 已成交 + 尚未确认过 */
 const canConfirmPayment = computed(() =>
-  isOrderInterpreter.value
-  && [1, 2, 3].includes(detail.value?.status)
-  && !(Number(detail.value?.paidAmount) > 0)
+  canConfirmInterpreterPayment(getUser(), detail.value)
 )
 
 /** 讲解员是否可标记服务完成：已接单或服务中 */

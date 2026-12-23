@@ -66,7 +66,7 @@ async function loadDetail() {
   try {
     detail.value = await getAdminFeedbackDetail(id)
   } catch {
-    uni.showToast({ title: t('common.loadFailed'), icon: 'none' })
+    // 错误已在 request.js 中处理
   } finally {
     loading.value = false
   }

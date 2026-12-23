@@ -1,11 +1,12 @@
 <!--
   今日出行天气卡片（轻户外版）
-  实时天气、体感与未来三日预报，数据接口保持不变
+  实时天气、体感与未来三日预报，统一通过 getWeather 单次请求并标注过期/降级状态
   @author AiKiFan
 -->
 <script setup>
-import { ref, onMounted } from 'vue'
-import { getRealtimeWeather, getWeatherForecast } from '@/api/weather'
+import { ref, computed, onMounted } from 'vue'
+import { getWeather } from '@/api/weather'
+import { isWeatherStale } from '@/utils/weather'
 import { t } from '@/utils/i18n'
 import AppCard from '@/components/AppCard/index.vue'
 
@@ -13,6 +14,7 @@ const weather = ref(null)
 const forecast = ref([])
 const loading = ref(true)
 const hasError = ref(false)
+const isStale = computed(() => isWeatherStale(weather.value))
 
 const WEATHER_ICONS = {
   '100': 'sunny',
@@ -64,12 +66,9 @@ async function loadWeather() {
   loading.value = true
   hasError.value = false
   try {
-    const [now, fore] = await Promise.all([
-      getRealtimeWeather(),
-      getWeatherForecast(),
-    ])
-    weather.value = now
-    forecast.value = fore
+    const data = await getWeather()
+    weather.value = data
+    forecast.value = data.forecast || []
   } catch {
     hasError.value = true
   } finally {
@@ -143,6 +142,10 @@ onMounted(loadWeather)
           <text class="weather-card__day-temp">{{ day.tempMin }}° / {{ day.tempMax }}°</text>
           <text class="weather-card__day-date">{{ getShortDate(day.date) }}</text>
         </view>
+      </view>
+
+      <view v-if="isStale" class="weather-card__stale">
+        <text class="weather-card__stale-text">{{ t('weather.staleHint') }}</text>
       </view>
     </view>
   </AppCard>
@@ -369,6 +372,17 @@ onMounted(loadWeather)
   &__day-date {
     margin-top: 4rpx;
     font-size: 18rpx;
+    line-height: 1.5em;
+    color: $outdoor-muted;
+  }
+
+  &__stale {
+    margin-top: 20rpx;
+    text-align: center;
+  }
+
+  &__stale-text {
+    font-size: 20rpx;
     line-height: 1.5em;
     color: $outdoor-muted;
   }

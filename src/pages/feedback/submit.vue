@@ -5,10 +5,11 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import { submitFeedback, uploadFeedbackImage } from '@/api/feedback'
-import { isLoggedIn } from '@/utils/auth'
+import { isLoggedIn, navigateToLogin } from '@/utils/auth'
 import { generateIdempotencyKey } from '@/utils/request'
 import { t } from '@/utils/i18n'
 import SafeImage from '@/components/SafeImage/index.vue'
+import AppConfirmDialog from '@/components/AppConfirmDialog/index.vue'
 import { saveImageCache } from '@/utils/image-cache'
 
 /** 反馈类型选项（支持国际化） */
@@ -32,6 +33,14 @@ const uploadedImages = ref([])
 
 /** 提交中状态 */
 const submitting = ref(false)
+
+/** 未登录提示弹窗 */
+const showLoginDialog = ref(false)
+
+function goLogin() {
+  showLoginDialog.value = false
+  navigateToLogin()
+}
 
 /**
  * 本次提交的幂等键
@@ -94,16 +103,7 @@ async function handleSubmit() {
   if (submitting.value) return
 
   if (!isLoggedIn()) {
-    uni.showModal({
-      title: t('common.tip'),
-      content: t('feedback.loginRequired'),
-      confirmText: t('feedback.goLogin'),
-      success(res) {
-        if (res.confirm) {
-          uni.navigateTo({ url: '/pages/login/index' })
-        }
-      },
-    })
+    showLoginDialog.value = true
     return
   }
 
@@ -248,6 +248,14 @@ onMounted(() => {
         {{ submitting ? t('feedback.submitting') : t('feedback.submit') }}
       </button>
     </view>
+
+    <AppConfirmDialog
+      v-model:visible="showLoginDialog"
+      :title="t('common.tip')"
+      :content="t('feedback.loginRequired')"
+      :confirm-text="t('feedback.goLogin')"
+      @confirm="goLogin"
+    />
   </view>
 </template>
 

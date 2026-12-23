@@ -6,6 +6,7 @@
 import { ref, onMounted } from 'vue'
 import { t } from '@/utils/i18n'
 import { getScenicSpotList } from '@/api/scenic'
+import { appendUniqueById, hasMorePages, normalizePageResult } from '@/utils/pagination'
 import TabBar from '@/components/TabBar/index.vue'
 import SafeImage from '@/components/SafeImage/index.vue'
 
@@ -15,10 +16,14 @@ const spotList = ref([])
 const loading = ref(false)
 /** 加载更多状态 */
 const loadingMore = ref(false)
+/** 首屏加载失败状态 */
+const hasError = ref(false)
 /** 是否有更多数据 */
 const hasMore = ref(true)
 /** 当前页码 */
 const page = ref(1)
+/** 总数 */
+const total = ref(0)
 /** 每页数量 */
 const PAGE_SIZE = 10
 
@@ -29,20 +34,27 @@ async function loadSpots(refresh = true) {
   if (refresh) {
     page.value = 1
     spotList.value = []
+    total.value = 0
     hasMore.value = true
+    hasError.value = false
     loading.value = true
+    loadingMore.value = false
   } else {
+    if (loadingMore.value || !hasMore.value) return
     loadingMore.value = true
   }
 
+  const requestPage = refresh ? 1 : page.value + 1
   try {
-    const list = await getScenicSpotList(page.value, PAGE_SIZE)
-    const newList = Array.isArray(list) ? list : []
-    spotList.value = refresh ? newList : [...spotList.value, ...newList]
-    hasMore.value = newList.length >= PAGE_SIZE
-    page.value++
+    const result = await getScenicSpotList(requestPage, PAGE_SIZE)
+    const { list, total: backendTotal } = normalizePageResult(result)
+    const nextList = refresh ? list : appendUniqueById(spotList.value, list)
+    spotList.value = nextList
+    total.value = backendTotal
+    page.value = requestPage
+    hasMore.value = hasMorePages(backendTotal, nextList.length)
   } catch {
-    /* error handled by request.js */
+    if (refresh) hasError.value = true
   } finally {
     loading.value = false
     loadingMore.value = false
@@ -110,12 +122,19 @@ onMounted(() => {
       </view>
 
       <!-- 加载更多 -->
-      <view v-if="loadingMore" class="load-more">
-        <text class="load-more__text">{{ t('common.loadMore') }}</text>
+      <view v-if="hasMore" class="load-more" @tap="loadSpots(false)">
+        <text class="load-more__text">{{ loadingMore ? t('common.loading') : t('common.loadMore') }}</text>
       </view>
-      <view v-else-if="!hasMore" class="load-more">
+      <view v-else class="load-more">
         <text class="load-more__text">{{ t('common.noMore') }}</text>
       </view>
+    </view>
+
+    <!-- 加载失败 -->
+    <view v-else-if="hasError" class="empty">
+      <text class="empty__icon">!</text>
+      <text class="empty__text">{{ t('common.loadFailed') }}</text>
+      <text class="empty__retry" @tap="loadSpots(true)">{{ t('common.retry') }}</text>
     </view>
 
     <!-- 空状态 -->
@@ -233,5 +252,13 @@ onMounted(() => {
     font-size: 28rpx;
     color: $color-text-hint;
   }
-}
-</style>
+
+  &__retry {
+    margin-top: 24rpx;
+    padding: 12rpx 36rpx;
+    border-radius: 32rpx;
+    color: #fff;
+    background-color: $color-primary;
+    font-size: 24rpx;
+  }
+}</style>

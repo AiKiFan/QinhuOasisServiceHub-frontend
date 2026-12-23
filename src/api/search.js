@@ -1,6 +1,6 @@
 /**
  * 搜索相关接口
- * 支持餐厅搜索、译员搜索
+ * 支持餐厅、译员后端分页搜索，景点搜索见 api/scenic.js
  * @author AiKiFan
  */
 import { get } from '@/utils/request'

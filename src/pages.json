@@ -106,6 +106,15 @@
       }
     },
     {
+      "path": "pages/map/navigation",
+      "style": {
+        "navigationBarTitleText": "路线规划",
+        "navigationBarBackgroundColor": "#F6F8F6",
+        "navigationBarTextStyle": "black",
+        "backgroundColor": "#F6F8F6"
+      }
+    },
+    {
       "path": "pages/interpreter/list",
       "style": {
         "navigationBarTitleText": "译员服务",
@@ -245,6 +254,7 @@
       "path": "pages/feedback/my-feedback",
       "style": {
         "navigationBarTitleText": "我的投诉建议",
+        "navigationStyle": "custom",
         "navigationBarBackgroundColor": "#F6F8F6",
         "navigationBarTextStyle": "black",
         "backgroundColor": "#F6F8F6"

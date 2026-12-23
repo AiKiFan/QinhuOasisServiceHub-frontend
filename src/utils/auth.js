@@ -87,7 +87,7 @@ function hasRole(role) {
   const userRole = user.role
   // 兼容数字（后端）与字符串两种格式
   if (role === 'admin') return userRole === 'admin' || userRole === 2
-  if (role === 'interpreter') return userRole === 'interpreter' || userRole === 1 || userRole === 'admin' || userRole === 2
+  if (role === 'interpreter') return userRole === 'interpreter' || userRole === 1
   return false
 }
 
@@ -108,26 +108,90 @@ function isAdmin() {
 }
 
 /**
- * 需要登录时跳转到登录页
+ * 校验登录后的回跳地址是否为合法站内页面路径，防止跳转外链
+ * @param {string} redirect
+ * @returns {boolean}
+ */
+function isValidRedirect(redirect) {
+  if (!redirect || typeof redirect !== 'string') return false
+  if (!redirect.startsWith('/pages/')) return false
+  if (redirect.startsWith('//') || redirect.includes('://') || redirect.includes('\\')) return false
+  if (redirect.startsWith('/pages/login/index')) return false
+  return /^\/pages\/[A-Za-z0-9_\-/]+(\?[^#\s]*)?$/.test(redirect)
+}
+
+/**
+ * 规范化登录页收到的 redirect 参数（兼容未解码/已解码形式）
+ * @param {string} raw
+ * @returns {string} 合法站内路径或空字符串
+ */
+function normalizeLoginRedirect(raw) {
+  if (!raw || typeof raw !== 'string') return ''
+  let value = raw.trim()
+  if (!value) return ''
+  try {
+    if (value.includes('%')) value = decodeURIComponent(value)
+  } catch {
+    return ''
+  }
+  return isValidRedirect(value) ? value : ''
+}
+
+/**
+ * 构造登录页地址并附带回跳地址
+ * @param {string} [redirect] 登录成功后返回的站内完整路径（含参数）
+ * @returns {string}
+ */
+function buildLoginUrl(redirect = '') {
+  const normalized = normalizeLoginRedirect(redirect)
+  if (!normalized) return '/pages/login/index'
+  return `/pages/login/index?redirect=${encodeURIComponent(normalized)}`
+}
+
+/**
+ * 获取当前页面完整路径（含 query 参数）
+ * @returns {string}
+ */
+function getCurrentPageUrl() {
+  if (typeof getCurrentPages !== 'function') return ''
+  const pages = getCurrentPages()
+  const current = pages && pages[pages.length - 1]
+  if (!current) return ''
+  const fullPath = current.$page?.fullPath
+  if (fullPath) return fullPath.startsWith('/') ? fullPath : `/${fullPath}`
+  let route = current.route || ''
+  if (!route) return ''
+  if (!route.startsWith('/')) route = `/${route}`
+  const options = current.options || {}
+  const query = Object.keys(options)
+    .filter(key => options[key] !== undefined && options[key] !== null && options[key] !== '')
+    .map(key => `${key}=${encodeURIComponent(options[key])}`)
+    .join('&')
+  return query ? `${route}?${query}` : route
+}
+
+/**
+ * 跳转登录页并记录当前页面作为登录后的回跳地址
+ * @param {string} [redirect] 指定回跳地址，默认当前页面
+ */
+function navigateToLogin(redirect) {
+  const target = redirect || getCurrentPageUrl()
+  uni.navigateTo({ url: buildLoginUrl(target) })
+}
+
+/**
+ * 检查登录状态，未登录由页面展示主题确认弹窗引导登录
  */
 function requireLogin() {
-  if (!isLoggedIn()) {
-    uni.showModal({
-      title: '提示',
-      content: '请先登录',
-      confirmText: '去登录',
-      success(res) {
-        if (res.confirm) {
-          uni.navigateTo({ url: '/pages/login/index' })
-        }
-      }
-    })
-    return false
-  }
-  return true
+  return isLoggedIn()
 }
 
 export {
+  isValidRedirect,
+  normalizeLoginRedirect,
+  buildLoginUrl,
+  getCurrentPageUrl,
+  navigateToLogin,
   getToken,
   getUser,
   getUserId,
@@ -154,5 +218,10 @@ export default {
   hasRole,
   isInterpreter,
   isAdmin,
+  isValidRedirect,
+  normalizeLoginRedirect,
+  buildLoginUrl,
+  getCurrentPageUrl,
+  navigateToLogin,
   requireLogin
 }

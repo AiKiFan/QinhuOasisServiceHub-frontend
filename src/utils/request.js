@@ -4,7 +4,7 @@
  * @author AiKiFan
  */
 
-import { getToken, logout } from '@/utils/auth'
+import { getToken, logout, buildLoginUrl, getCurrentPageUrl } from '@/utils/auth'
 import { getLanguage, t } from '@/utils/i18n'
 
 /**
@@ -45,8 +45,9 @@ export function handleSessionInvalid() {
   logout()
   if (redirectingToLogin) return
   redirectingToLogin = true
+  const loginUrl = buildLoginUrl(getCurrentPageUrl())
   uni.reLaunch({
-    url: '/pages/login/index',
+    url: loginUrl,
     complete: () => {
       redirectingToLogin = false
     },
