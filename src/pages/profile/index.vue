@@ -34,17 +34,13 @@ function getRoleLabels() {
   }
 }
 
-/**
- * ???????????
- */
+/** 刷新当前语言并更新导航栏标题 */
 function refreshLanguage() {
   currentLang.value = getLanguage()
   uni.setNavigationBarTitle({ title: t('page.profile.title') })
 }
 
-/**
- * ???????????
- */
+/** 初始化登录态、用户信息与管理员状态 */
 async function init() {
   refreshLanguage()
   loggedIn.value = isLoggedIn()

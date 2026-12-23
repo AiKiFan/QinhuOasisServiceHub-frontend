@@ -1037,7 +1037,7 @@ const ZH = {
   'parking.loadFailed': '加载停车场详情失败',
   'parking.typeNormal': '普通',
   'parking.typeDisabled': '残障专用',
-  // ?? ???? ??
+  // 攻略模块文案
   'guide.listTitle': '旅行攻略',
   'guide.homeEntry': '旅行攻略',
   'guide.list.subtitle': '发现官方推荐与游客分享的实用攻略',
@@ -2190,7 +2190,7 @@ const EN = {
   'parking.typeNormal': 'Standard',
   'parking.typeDisabled': 'Disabled',
   'parking.typeEV': 'EV Charging',
-  // ?? Guide module ??
+  // Guide module copy
   'guide.listTitle': 'Travel Guides',
   'guide.homeEntry': 'Travel Guides',
   'guide.list.subtitle': 'Discover the beauty of Qinghu and share your journey',
