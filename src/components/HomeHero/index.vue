@@ -37,8 +37,9 @@ function openDetail() {
 
 async function loadScenic() {
   try {
-    const list = await getScenicSpotList(1, 1)
-    scenic.value = Array.isArray(list) && list.length > 0 ? list[0] : null
+    const result = await getScenicSpotList(1, 1)
+    const list = Array.isArray(result) ? result : (result?.list || [])
+    scenic.value = list.length > 0 ? list[0] : null
   } catch {
     scenic.value = null
   } finally {
