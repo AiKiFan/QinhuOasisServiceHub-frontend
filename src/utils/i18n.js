@@ -171,6 +171,7 @@ const ZH = {
   'weather.loading': '天气加载中...',
   'weather.loadFailed': '天气加载失败',
   'weather.retry': '点击重试',
+  'weather.staleHint': '上次获取结果，数据可能不是最新',
   // 星期翻译
   'weather.sun': '周日',
   'weather.mon': '周一',
@@ -1337,6 +1338,7 @@ const EN = {
   'weather.loading': 'Loading weather...',
   'weather.loadFailed': 'Weather load failed',
   'weather.retry': 'Tap to retry',
+  'weather.staleHint': 'Showing last fetched data; it may not be up to date',
   // Weekday translations
   'weather.sun': 'Sun',
   'weather.mon': 'Mon',
