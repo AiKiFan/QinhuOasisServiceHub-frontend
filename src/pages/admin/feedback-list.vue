@@ -4,10 +4,12 @@
 -->
 <script setup>
 import { ref, computed, onMounted } from 'vue'
+import { onReachBottom } from '@dcloudio/uni-app'
 import { getAdminFeedbackList, replyFeedback } from '@/api/admin'
 import { getUser } from '@/utils/auth'
 import { t } from '@/utils/i18n'
 import { previewImage } from '@/utils/image'
+import { appendUniqueById, hasMorePages, normalizePageResult } from '@/utils/pagination'
 
 /** 状态筛选（支持国际化） */
 const STATUS_FILTER = computed(() => [
@@ -36,8 +38,19 @@ const selectedType = ref(undefined)
 const list = ref([])
 /** 总数 */
 const total = ref(0)
+/** 当前页码 */
+const page = ref(1)
+/** 每页条数 */
+const PAGE_SIZE = 20
+/** 是否有更多 */
+const hasMore = ref(false)
 /** 加载状态 */
 const loading = ref(false)
+/** 加载更多状态 */
+const loadingMore = ref(false)
+/** 首屏错误状态 */
+const hasError = ref(false)
+let requestId = 0
 
 /** 回复弹窗 */
 const showReplyModal = ref(false)
@@ -50,19 +63,50 @@ const replyStatus = ref(2)
 
 /**
  * 加载列表
+ * @param {boolean} refresh - 是否重置到第一页
  */
-async function loadList() {
-  loading.value = true
+async function loadList(refresh = true) {
+  if (refresh) {
+    loading.value = true
+    loadingMore.value = false
+    hasError.value = false
+  } else {
+    if (loadingMore.value || !hasMore.value) return
+    loadingMore.value = true
+  }
+  const currentRequestId = ++requestId
+  const requestPage = refresh ? 1 : page.value + 1
   try {
-    const params = {}
+    const params = { page: requestPage, size: PAGE_SIZE }
     if (selectedStatus.value !== undefined) params.status = selectedStatus.value
     if (selectedType.value !== undefined) params.feedbackType = selectedType.value
     const result = await getAdminFeedbackList(params)
-    total.value = result.total
-    list.value = result.list
+    if (currentRequestId !== requestId) return
+    const { list: newList, total: backendTotal } = normalizePageResult(result)
+    const nextList = refresh ? newList : appendUniqueById(list.value, newList)
+    list.value = nextList
+    total.value = backendTotal
+    page.value = requestPage
+    hasMore.value = hasMorePages(backendTotal, nextList.length)
+  } catch {
+    if (currentRequestId === requestId && refresh) {
+      hasError.value = true
+      list.value = []
+      total.value = 0
+      hasMore.value = false
+    }
   } finally {
-    loading.value = false
+    if (currentRequestId === requestId) {
+      loading.value = false
+      loadingMore.value = false
+    }
   }
+}
+
+/** 加载更多 */
+function loadMore() {
+  if (loading.value || loadingMore.value || !hasMore.value) return
+  loadList(false)
 }
 
 /**
@@ -71,7 +115,7 @@ async function loadList() {
  */
 function switchStatus(status) {
   selectedStatus.value = status
-  loadList()
+  loadList(true)
 }
 
 /**
@@ -80,7 +124,7 @@ function switchStatus(status) {
  */
 function switchType(type) {
   selectedType.value = type
-  loadList()
+  loadList(true)
 }
 
 /**
@@ -113,7 +157,7 @@ async function handleReply() {
     })
     uni.showToast({ title: t('admin.feedback.replySuccess'), icon: 'success' })
     showReplyModal.value = false
-    loadList()
+    loadList(true)
   } catch {
     // 错误已在 request.js 中处理
   }
@@ -161,7 +205,11 @@ onMounted(() => {
     uni.reLaunch({ url: '/pages/rank/index' })
     return
   }
-  loadList()
+  loadList(true)
+})
+
+onReachBottom(() => {
+  loadMore()
 })
 </script>
 
@@ -202,6 +250,12 @@ onMounted(() => {
     <!-- 加载中状态 -->
     <view v-if="loading" class="status">
       <text class="status__text">{{ t('common.loading') }}</text>
+    </view>
+
+    <!-- 加载失败 -->
+    <view v-else-if="hasError" class="status">
+      <text class="status__text">{{ t('common.loadFailed') }}</text>
+      <text class="status__retry" @tap="loadList(true)">{{ t('common.retry') }}</text>
     </view>
 
     <!-- 列表内容 -->
@@ -282,6 +336,14 @@ onMounted(() => {
         <view class="card-detail-hint">
           <text class="card-detail-hint__text">{{ t('admin.feedback.viewDetail') }} ›</text>
         </view>
+      </view>
+
+      <!-- 加载更多 -->
+      <view v-if="hasMore && list.length > 0" class="load-more" @tap="loadMore">
+        <text class="load-more__text">{{ loadingMore ? t('common.loading') : t('common.loadMore') }}</text>
+      </view>
+      <view v-else-if="list.length > 0" class="no-more">
+        <text class="no-more__text">{{ t('common.noMore') }}</text>
       </view>
     </view>
 
@@ -386,13 +448,42 @@ onMounted(() => {
 /* ── 状态占位 ── */
 .status {
   display: flex;
-  justify-content: center;
+  flex-direction: column;
+  align-items: center;
+  gap: 16rpx;
   padding-top: 120rpx;
 
   &__text {
     font-size: 28rpx;
     color: $color-text-hint;
   }
+
+  &__retry {
+    padding: 10rpx 32rpx;
+    border-radius: 28rpx;
+    color: #ffffff;
+    background-color: $color-primary;
+    font-size: 24rpx;
+  }
+}
+
+.load-more,
+.no-more {
+  display: flex;
+  justify-content: center;
+  padding: 20rpx 0 28rpx;
+
+  &__text {
+    color: $color-text-hint;
+    font-size: 24rpx;
+  }
+}
+
+.load-more__text {
+  padding: 12rpx 36rpx;
+  border-radius: 32rpx;
+  color: $color-primary;
+  background-color: $color-primary-light;
 }
 
 .empty {
