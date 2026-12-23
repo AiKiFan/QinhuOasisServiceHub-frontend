@@ -4,10 +4,11 @@
 -->
 <script setup>
 import { ref, onMounted, computed } from 'vue'
+import { onShow } from '@dcloudio/uni-app'
 import { getReceivedOrders, acceptInterpreterOrder, rejectInterpreterOrder, completeInterpreterOrder,
-  cancelInterpreterOrder, respondOrderCancelRequest, withdrawOrderCancelRequest } from '@/api/interpreter-order'
-import { resolveCancelAction } from '@/utils/order'
-import { isLoggedIn, getUser } from '@/utils/auth'
+  confirmInterpreterPayment, cancelInterpreterOrder, respondOrderCancelRequest, withdrawOrderCancelRequest } from '@/api/interpreter-order'
+import { resolveCancelAction, canConfirmInterpreterPayment } from '@/utils/order'
+import { isLoggedIn, getUser, navigateToLogin } from '@/utils/auth'
 import { t } from '@/utils/i18n'
 import SafeImage from '@/components/SafeImage/index.vue'
 
@@ -137,7 +138,7 @@ const loginDialog = ref({ visible: false })
 
 function goLogin() {
   loginDialog.value.visible = false
-  uni.navigateTo({ url: '/pages/login/index' })
+  navigateToLogin()
 }
 
 function dismissLoginDialog() {
@@ -172,9 +173,53 @@ async function loadList(refresh = false) {
       orderList.value = [...orderList.value, ...result.list]
     }
   } catch {
-    hasError.value = true
+    if (!refresh || orderList.value.length === 0) hasError.value = true
   } finally {
     loading.value = false
+  }
+}
+
+/** 首次加载完成标记：避免首次 onShow 与 onMounted 重复请求 */
+let hasLoaded = false
+
+/** 页面重新可见时刷新订单，保留当前筛选条件与已有列表避免闪空 */
+onShow(() => {
+  if (!hasLoaded || !isLoggedIn()) return
+  currentUser.value = getUser()
+  loadList(true)
+})
+
+/** 确认收款弹窗状态 */
+const paymentDialog = ref({ visible: false, order: null, submitting: false })
+
+function canConfirmPayment(item) {
+  return canConfirmInterpreterPayment(currentUser.value, item)
+}
+
+function openPaymentDialog(item) {
+  if (!canConfirmPayment(item)) return
+  paymentDialog.value = { visible: true, order: item, submitting: false }
+}
+
+function closePaymentDialog() {
+  if (paymentDialog.value.submitting) return
+  paymentDialog.value.visible = false
+}
+
+async function handleConfirmPayment() {
+  const dialog = paymentDialog.value
+  if (!dialog.visible || dialog.submitting || !dialog.order) return
+  dialog.submitting = true
+  try {
+    await confirmInterpreterPayment(dialog.order.id)
+    uni.showToast({ title: t('orders.paymentConfirmedSuccess'), icon: 'success' })
+    dialog.order.paidAmount = Number(dialog.order.totalAmount) || 0
+    dialog.visible = false
+    await loadList(true)
+  } catch {
+    // 错误已在 request.js 中处理
+  } finally {
+    dialog.submitting = false
   }
 }
 
@@ -339,7 +384,7 @@ onMounted(() => {
     setTimeout(() => uni.navigateBack(), 1500)
     return
   }
-  loadList()
+  loadList().finally(() => { hasLoaded = true })
 })
 </script>
 
@@ -365,7 +410,7 @@ onMounted(() => {
     <!-- 未登录或无权限状态 -->
     <view v-if="hasError" class="status">
       <text class="status__text">{{ t('orders.loginRequired') }}</text>
-      <button class="status__retry-btn" @tap="() => uni.navigateTo({ url: '/pages/login/index' })">
+      <button class="status__retry-btn" @tap="goLogin">
         {{ t('interpreter.goLogin') }}
       </button>
     </view>
@@ -459,6 +504,9 @@ onMounted(() => {
             </view>
             <view v-if="[1, 2].includes(item.status)" class="action-row">
               <button class="action-btn action-btn--complete" @tap.stop="handleComplete(item.id)">{{ t('orders.completeBtn') }}</button>
+            </view>
+            <view v-if="canConfirmPayment(item)" class="action-row">
+              <button class="action-btn action-btn--accept" @tap.stop="openPaymentDialog(item)">{{ t('orders.confirmPayment') }}</button>
             </view>
             <view v-if="['DIRECT_CANCEL', 'REQUEST_CANCEL'].includes(cancelAction(item))" class="action-row">
               <button class="action-btn action-btn--reject" @tap.stop="openCancelDialog(item)">
@@ -584,6 +632,26 @@ onMounted(() => {
           </view>
           <view class="reject-dialog__btn reject-dialog__btn--confirm" @tap="handleConfirmReject">
             <text>{{ t('common.confirm') }}</text>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 确认收款弹窗 -->
+    <view v-if="paymentDialog.visible" class="confirm-mask" @tap.self="closePaymentDialog">
+      <view class="confirm-dialog">
+        <text class="confirm-dialog__title">{{ t('orders.confirmPayment') }}</text>
+        <text class="confirm-dialog__content">{{ t('orders.confirmPaymentTip') }}</text>
+        <view class="confirm-dialog__actions">
+          <view class="confirm-dialog__btn confirm-dialog__btn--cancel" @tap="closePaymentDialog">
+            <text>{{ t('common.cancel') }}</text>
+          </view>
+          <view
+            class="confirm-dialog__btn confirm-dialog__btn--confirm"
+            :class="{ 'confirm-dialog__btn--disabled': paymentDialog.submitting }"
+            @tap="handleConfirmPayment"
+          >
+            <text>{{ paymentDialog.submitting ? t('common.submitting') : t('orders.confirmPayment') }}</text>
           </view>
         </view>
       </view>

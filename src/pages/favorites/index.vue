@@ -9,7 +9,7 @@ import { onReachBottom } from '@dcloudio/uni-app'
 import { getFavoritesByType, addFavorite, removeFavorite } from '@/api/favorites'
 import { t } from '@/utils/i18n'
 import { translateRestaurantCategory } from '@/utils/restaurant'
-import { isLoggedIn } from '@/utils/auth'
+import { isLoggedIn, navigateToLogin } from '@/utils/auth'
 import { appendUniqueById, hasMorePages, normalizePageResult } from '@/utils/pagination'
 import TabBar from '@/components/TabBar/index.vue'
 import AppNavBar from '@/components/AppNavBar/index.vue'
@@ -58,7 +58,7 @@ const removingKey = ref('')
 
 /** 跳转登录页 */
 function goLogin() {
-  uni.navigateTo({ url: '/pages/login/index' })
+  navigateToLogin()
 }
 
 /** 筛选标签 */

@@ -225,7 +225,7 @@
 <script>
 import { getParkingZones, getZoneSpots, bookSpot, settleSpot, getSpotOccupant } from '@/api/parking'
 import { t } from '@/utils/i18n'
-import { getUser, isLoggedIn, isAdmin } from '@/utils/auth'
+import { getUser, isLoggedIn, isAdmin, navigateToLogin } from '@/utils/auth'
 import TabBar from '@/components/TabBar/index.vue'
 import LicensePlateInput from '@/components/LicensePlateInput/index.vue'
 
@@ -301,7 +301,7 @@ export default {
         }
         this.loadSpots()
       } catch (e) {
-        uni.showToast({ title: t('common.loadFailed'), icon: 'none' })
+        // 错误已在 request.js 中处理
       }
     },
     async loadSpots() {
@@ -395,7 +395,7 @@ export default {
     },
     goLogin() {
       this.showLoginHint = false
-      uni.navigateTo({ url: '/pages/login/index' })
+      navigateToLogin()
     },
     prepareSettleDetail(spot) {
       const now = new Date()

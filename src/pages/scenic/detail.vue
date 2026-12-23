@@ -7,7 +7,7 @@ import { ref, onMounted } from 'vue'
 import { t } from '@/utils/i18n'
 import { getScenicSpotDetail } from '@/api/scenic'
 import { addFavorite, removeFavorite, checkFavorite } from '@/api/favorites'
-import { isLoggedIn } from '@/utils/auth'
+import { isLoggedIn, navigateToLogin } from '@/utils/auth'
 import SafeImage from '@/components/SafeImage/index.vue'
 import { previewImage } from '@/utils/image'
 import { buildMapNavigationPageUrl } from '@/utils/map'
@@ -77,14 +77,13 @@ async function toggleFavorite() {
     }
   } catch {
     isFavorited.value = !isFavorited.value
-    uni.showToast({ title: t('common.loadFailed'), icon: 'none' })
   }
 }
 
 /** 导航到登录页 */
 function goLogin() {
   showLoginHint.value = false
-  uni.navigateTo({ url: '/pages/login/index' })
+  navigateToLogin()
 }
 
 /**

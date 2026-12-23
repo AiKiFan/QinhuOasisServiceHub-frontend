@@ -7,7 +7,7 @@ import { ref, computed, watch } from 'vue'
 import { onLoad, onShow } from '@dcloudio/uni-app'
 import { getRestaurantDetail } from '@/api/restaurant'
 import { getCommentList, postComment, COMMENT_TARGET_TYPE } from '@/api/comment'
-import { isLoggedIn, getUser } from '@/utils/auth'
+import { isLoggedIn, getUser, navigateToLogin } from '@/utils/auth'
 import { language, t } from '@/utils/i18n'
 import { checkFavorite, addFavorite, removeFavorite, FAVORITE_TYPE } from '@/api/favorites'
 import SafeImage from '@/components/SafeImage/index.vue'
@@ -133,7 +133,6 @@ async function toggleFavorite() {
     }
   } catch (error) {
     isFavorited.value = previousState
-    uni.showToast({ title: t('common.loadFailed'), icon: 'none' })
   }
 }
 
@@ -274,7 +273,7 @@ async function handlePostComment() {
 /** 导航到登录页 */
 function goToLogin() {
   showLoginHint.value = false
-  uni.navigateTo({ url: '/pages/login/index' })
+  navigateToLogin()
 }
 
 /**
@@ -518,7 +517,7 @@ onLoad((options) => {
         <text class="section-title">{{ t('restaurant.postComment') }}</text>
         <view v-if="!isUserLoggedIn" class="login-tip">
           <text class="login-tip__text">{{ t('restaurant.loginToComment') }}</text>
-          <button class="login-tip__btn" @tap="() => uni.navigateTo({ url: '/pages/login/index' })">{{ t('restaurant.goLogin') }}</button>
+          <button class="login-tip__btn" @tap="goToLogin">{{ t('restaurant.goLogin') }}</button>
         </view>
         <view v-else class="comment-form">
           <!-- 评分选择 -->

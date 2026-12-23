@@ -4,16 +4,30 @@ import { computed, onMounted, ref } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
 import { getGuideDetail, publishGuide, updateMyGuide } from '@/api/guide'
 import { uploadImage } from '@/api/admin'
-import { getUser, requireLogin } from '@/utils/auth'
+import { getUser, requireLogin, navigateToLogin } from '@/utils/auth'
 import { generateIdempotencyKey } from '@/utils/request'
 import { getLanguage, t } from '@/utils/i18n'
 import SafeImage from '@/components/SafeImage/index.vue'
+import AppConfirmDialog from '@/components/AppConfirmDialog/index.vue'
 
 const currentLang = ref(getLanguage())
 const editingId = ref(null)
 const form = ref({ postType: 2, title: '', titleEn: '', summary: '', content: '', coverImg: '', images: [], isPrivate: false })
 const submitting = ref(false)
 const uploading = ref(false)
+/** 未登录提示弹窗 */
+const showLoginDialog = ref(false)
+
+function ensureLoggedIn() {
+  if (requireLogin()) return true
+  showLoginDialog.value = true
+  return false
+}
+
+function goLogin() {
+  showLoginDialog.value = false
+  navigateToLogin()
+}
 
 /**
  * 本次发布的幂等键（仅新建时使用，编辑走 update 不需要）
@@ -127,7 +141,7 @@ function replaceImage(index) {
 async function submit() {
   // 提交入口守卫：避免快速双击在 submitting 置位前发出两次请求
   if (submitting.value) return
-  if (!requireLogin()) return
+  if (!ensureLoggedIn()) return
   if (!form.value.title.trim() || !form.value.content.trim()) {
     uni.showToast({ title: t('guide.publish.formInvalid'), icon: 'none' })
     return
@@ -150,7 +164,7 @@ async function submit() {
 }
 
 onMounted(() => {
-  if (!requireLogin()) return
+  if (!ensureLoggedIn()) return
   const options = getCurrentPages().slice(-1)[0]?.options || {}
   editingId.value = options.id || null
   refreshLanguage()
@@ -195,6 +209,14 @@ onShow(() => {
       <text v-if="isEditing" class="review-tip">{{ t('guide.publish.reviewHint') }}</text>
       <button class="submit-btn" :loading="submitting" @tap="submit">{{ isEditing ? t('guide.publish.submitEdit') : t('guide.publish.submitCreate') }}</button>
     </view>
+
+    <AppConfirmDialog
+      v-model:visible="showLoginDialog"
+      :title="t('common.tip')"
+      :content="t('common.loginRequired')"
+      :confirm-text="t('interpreter.goLogin')"
+      @confirm="goLogin"
+    />
   </view>
 </template>
 

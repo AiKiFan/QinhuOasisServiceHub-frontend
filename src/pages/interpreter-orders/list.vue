@@ -4,9 +4,10 @@
 -->
 <script setup>
 import { ref, onMounted } from 'vue'
+import { onShow } from '@dcloudio/uni-app'
 import { getMyInterpreterOrders, cancelInterpreterOrder, completeInterpreterOrder,
   respondOrderCancelRequest, withdrawOrderCancelRequest } from '@/api/interpreter-order'
-import { isLoggedIn, getUser } from '@/utils/auth'
+import { isLoggedIn, getUser, navigateToLogin } from '@/utils/auth'
 import { canReviewOrder, canTouristConfirmComplete, isOrderTourist, resolveCancelAction } from '@/utils/order'
 import { t } from '@/utils/i18n'
 import SafeImage from '@/components/SafeImage/index.vue'
@@ -69,11 +70,20 @@ async function loadList(refresh = false) {
       orderList.value = [...orderList.value, ...result.list]
     }
   } catch {
-    hasError.value = true
+    if (!refresh || orderList.value.length === 0) hasError.value = true
   } finally {
     loading.value = false
   }
 }
+
+/** 首次加载完成标记：避免首次 onShow 与 onMounted 重复请求 */
+let hasLoaded = false
+
+/** 页面重新可见时刷新订单，保留当前列表避免返回瞬间闪空 */
+onShow(() => {
+  if (!hasLoaded || !isLoggedIn()) return
+  loadList(true)
+})
 
 /**
  * 加载更多
@@ -154,7 +164,7 @@ const loginDialog = ref({ visible: false })
 
 function goLogin() {
   loginDialog.value.visible = false
-  uni.navigateTo({ url: '/pages/login/index' })
+  navigateToLogin()
 }
 
 function dismissLoginDialog() {
@@ -240,7 +250,7 @@ onMounted(() => {
     loginDialog.value.visible = true
     return
   }
-  loadList()
+  loadList().finally(() => { hasLoaded = true })
 })
 </script>
 
@@ -249,7 +259,7 @@ onMounted(() => {
     <!-- 未登录状态 -->
     <view v-if="hasError" class="status">
       <text class="status__text">{{ t('orders.loginRequired') }}</text>
-      <button class="status__retry-btn" @tap="() => uni.navigateTo({ url: '/pages/login/index' })">
+      <button class="status__retry-btn" @tap="goLogin">
         {{ t('interpreter.goLogin') }}
       </button>
     </view>

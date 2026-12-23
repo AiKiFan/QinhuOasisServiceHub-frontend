@@ -7,7 +7,7 @@ import { ref, onMounted } from 'vue'
 import TabBar from '@/components/TabBar/index.vue'
 import AppNavBar from '@/components/AppNavBar/index.vue'
 import AppButton from '@/components/AppButton/index.vue'
-import { isLoggedIn, getUser, getUserId, saveUser, logout, isAdmin as checkIsAdmin } from '@/utils/auth'
+import { isLoggedIn, getUser, getUserId, saveUser, logout, isAdmin as checkIsAdmin, navigateToLogin } from '@/utils/auth'
 import { getMyProfile } from '@/api/user'
 import { getMyProfile as getInterpreterProfile } from '@/api/interpreter'
 import { onShow } from '@dcloudio/uni-app'
@@ -64,7 +64,7 @@ async function init() {
 
 /** 跳转登录页 */
 function goLogin() {
-  uni.navigateTo({ url: '/pages/login/index' })
+  navigateToLogin()
 }
 
 /** 跳转注册页 */

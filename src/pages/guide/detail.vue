@@ -5,10 +5,11 @@ import { onShow } from '@dcloudio/uni-app'
 import { getGuideDetail, toggleGuideLike, getGuideLikeStatus, deleteMyGuide, setGuidePrivate } from '@/api/guide'
 import { getCommentList, postComment, deleteComment, COMMENT_TARGET_TYPE } from '@/api/comment'
 import { addFavorite, removeFavorite, checkFavorite, FAVORITE_TYPE } from '@/api/favorites'
-import { getUser, isLoggedIn, requireLogin } from '@/utils/auth'
+import { getUser, isLoggedIn, requireLogin, navigateToLogin } from '@/utils/auth'
 import { getLanguage, t } from '@/utils/i18n'
 import { appendUniqueById, hasMorePages, normalizePageResult } from '@/utils/pagination'
 import SafeImage from '@/components/SafeImage/index.vue'
+import AppConfirmDialog from '@/components/AppConfirmDialog/index.vue'
 import { previewImage } from '@/utils/image'
 
 const id = ref(null)
@@ -25,6 +26,19 @@ const favorited = ref(false)
 const loading = ref(true)
 const loadError = ref(false)
 const showDeleteConfirm = ref(false)
+/** 未登录提示弹窗 */
+const showLoginDialog = ref(false)
+
+function goLogin() {
+  showLoginDialog.value = false
+  navigateToLogin()
+}
+
+function ensureLoggedIn() {
+  if (requireLogin()) return true
+  showLoginDialog.value = true
+  return false
+}
 const currentLang = ref(getLanguage())
 const replyTarget = ref(null)
 const submittingComment = ref(false)
@@ -94,7 +108,7 @@ async function loadDetail() {
 }
 
 async function handleLike() {
-  if (!requireLogin()) {
+  if (!ensureLoggedIn()) {
     return
   }
   const previousLiked = liked.value
@@ -111,7 +125,7 @@ async function handleLike() {
 }
 
 async function handleFavorite() {
-  if (!requireLogin()) {
+  if (!ensureLoggedIn()) {
     return
   }
   if (favorited.value) {
@@ -125,7 +139,7 @@ async function handleFavorite() {
 }
 
 async function submitComment() {
-  if (!requireLogin()) {
+  if (!ensureLoggedIn()) {
     return
   }
   const content = commentText.value.trim()
@@ -417,6 +431,14 @@ onShow(() => {
         </view>
       </view>
     </view>
+
+    <AppConfirmDialog
+      v-model:visible="showLoginDialog"
+      :title="t('common.tip')"
+      :content="t('common.loginRequired')"
+      :confirm-text="t('interpreter.goLogin')"
+      @confirm="goLogin"
+    />
   </view>
 </template>
 

@@ -3,10 +3,11 @@
 import { onMounted, ref } from 'vue'
 import { onShow, onReachBottom } from '@dcloudio/uni-app'
 import { deleteMyGuide, getMyGuides, setGuidePrivate } from '@/api/guide'
-import { requireLogin } from '@/utils/auth'
+import { requireLogin, navigateToLogin } from '@/utils/auth'
 import { getLanguage, t } from '@/utils/i18n'
 import { appendUniqueById, hasMorePages, normalizePageResult } from '@/utils/pagination'
 import SafeImage from '@/components/SafeImage/index.vue'
+import AppConfirmDialog from '@/components/AppConfirmDialog/index.vue'
 
 const PAGE_SIZE = 10
 const list = ref([])
@@ -17,6 +18,19 @@ const loading = ref(true)
 const loadingMore = ref(false)
 const hasError = ref(false)
 const showDeleteConfirm = ref(false)
+/** 未登录提示弹窗 */
+const showLoginDialog = ref(false)
+
+function ensureLoggedIn() {
+  if (requireLogin()) return true
+  showLoginDialog.value = true
+  return false
+}
+
+function goLogin() {
+  showLoginDialog.value = false
+  navigateToLogin()
+}
 const currentLang = ref(getLanguage())
 const deletingId = ref(null)
 let shownOnce = false
@@ -123,7 +137,7 @@ function goPublish() {
 
 onMounted(() => {
   uni.setNavigationBarTitle({ title: t('guide.my.title') })
-  if (requireLogin()) loadList(true)
+  if (ensureLoggedIn()) loadList(true)
 })
 
 onShow(() => {
@@ -132,7 +146,7 @@ onShow(() => {
     shownOnce = true
     return
   }
-  if (requireLogin()) loadList(true)
+  if (ensureLoggedIn()) loadList(true)
 })
 
 onReachBottom(() => {
@@ -190,6 +204,14 @@ onReachBottom(() => {
         </view>
       </view>
     </view>
+
+    <AppConfirmDialog
+      v-model:visible="showLoginDialog"
+      :title="t('common.tip')"
+      :content="t('common.loginRequired')"
+      :confirm-text="t('interpreter.goLogin')"
+      @confirm="goLogin"
+    />
   </view>
 </template>
 
