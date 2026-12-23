@@ -4,6 +4,7 @@
 -->
 <script setup>
 import { ref, computed, onMounted } from 'vue'
+import { onReachBottom } from '@dcloudio/uni-app'
 import {
   getMyFeedbackList,
   getMyFeedbackDetail,
@@ -18,10 +19,16 @@ import SafeImage from '@/components/SafeImage/index.vue'
 import AppNavBar from '@/components/AppNavBar/index.vue'
 import { saveImageCache } from '@/utils/image-cache'
 import { previewImage } from '@/utils/image'
+import { appendUniqueById, hasMorePages, normalizePageResult } from '@/utils/pagination'
 
+const PAGE_SIZE = 10
 const loading = ref(true)
+const loadingMore = ref(false)
 const list = ref([])
 const total = ref(0)
+const page = ref(1)
+const hasMore = ref(false)
+const hasError = ref(false)
 
 /** 详情模式 */
 const detail = ref(null)
@@ -79,17 +86,41 @@ function parseImages(images) {
 }
 
 /** 加载列表 */
-async function loadList() {
-  loading.value = true
+async function loadList(refresh = true) {
+  if (refresh) {
+    loading.value = true
+    loadingMore.value = false
+    hasError.value = false
+  } else {
+    if (loadingMore.value || !hasMore.value) return
+    loadingMore.value = true
+  }
+  const requestPage = refresh ? 1 : page.value + 1
   try {
-    const result = await getMyFeedbackList({ page: 1, size: 50 })
-    list.value = result.list
-    total.value = result.total
+    const result = await getMyFeedbackList({ page: requestPage, size: PAGE_SIZE })
+    const { list: newList, total: backendTotal } = normalizePageResult(result)
+    const nextList = refresh ? newList : appendUniqueById(list.value, newList)
+    list.value = nextList
+    total.value = backendTotal
+    page.value = requestPage
+    hasMore.value = hasMorePages(backendTotal, nextList.length)
   } catch {
-    // error handled by request.js
+    if (refresh) {
+      hasError.value = true
+      list.value = []
+      total.value = 0
+      hasMore.value = false
+    }
   } finally {
     loading.value = false
+    loadingMore.value = false
   }
+}
+
+/** 加载更多 */
+function loadMore() {
+  if (detail.value || loading.value || loadingMore.value || !hasMore.value) return
+  loadList(false)
 }
 
 /** 进入详情 */
@@ -283,7 +314,11 @@ async function handleResolve() {
 }
 
 onMounted(() => {
-  loadList()
+  loadList(true)
+})
+
+onReachBottom(() => {
+  loadMore()
 })
 </script>
 
@@ -294,6 +329,12 @@ onMounted(() => {
     <!-- 加载中 -->
     <view v-if="loading" class="loading-state">
       <text class="loading-text">{{ t('common.loading') }}</text>
+    </view>
+
+    <!-- 加载失败 -->
+    <view v-else-if="hasError && !detail" class="empty-state">
+      <text class="empty-text">{{ t('common.loadFailed') }}</text>
+      <button class="retry-btn" @tap="loadList(true)">{{ t('common.retry') }}</button>
     </view>
 
     <!-- 无数据 -->
@@ -329,6 +370,12 @@ onMounted(() => {
         <view v-if="item.replyContent" class="card-reply-hint">
           <text class="card-reply-hint__text">{{ t('feedback.view.replyFrom') }}</text>
         </view>
+      </view>
+      <view v-if="hasMore" class="list-load-more" @tap="loadMore">
+        <text>{{ loadingMore ? t('common.loading') : t('common.loadMore') }}</text>
+      </view>
+      <view v-else class="list-no-more">
+        <text>{{ t('common.noMore') }}</text>
       </view>
     </view>
 
@@ -539,6 +586,32 @@ onMounted(() => {
 .loading-text, .empty-text {
   font-size: 28rpx;
   color: $color-text-hint;
+}
+
+.retry-btn {
+  height: 64rpx;
+  margin-top: 24rpx;
+  padding: 0 32rpx;
+  line-height: 64rpx;
+  border-radius: 32rpx;
+  color: #ffffff;
+  background-color: $color-primary;
+  font-size: 24rpx;
+}
+
+.list-load-more, .list-no-more {
+  padding: 20rpx 0 28rpx;
+  text-align: center;
+  font-size: 24rpx;
+  color: $color-text-hint;
+}
+
+.list-load-more text {
+  display: inline-block;
+  padding: 12rpx 36rpx;
+  border-radius: 32rpx;
+  color: $color-primary;
+  background-color: $color-primary-light;
 }
 
 /* ── 列表模式 ── */

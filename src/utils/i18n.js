@@ -230,6 +230,7 @@ const ZH = {
   'favorites.loginRequired': '请先登录后再查看收藏',
   'favorites.added': '已收藏',
   'favorites.removed': '已取消收藏',
+  'favorites.undo': '撤销',
   'favorites.deleteConfirmTitle': '取消收藏',
   'favorites.deleteConfirmContent': '确定要取消收藏吗？',
 
@@ -1252,6 +1253,7 @@ const EN = {
   'favorites.loginRequired': 'Please login to view your favorites',
   'favorites.added': 'Added to favorites',
   'favorites.removed': 'Removed from favorites',
+  'favorites.undo': 'Undo',
   'favorites.deleteConfirmTitle': 'Remove from Favorites',
   'favorites.deleteConfirmContent': 'Are you sure you want to remove this item?',
 

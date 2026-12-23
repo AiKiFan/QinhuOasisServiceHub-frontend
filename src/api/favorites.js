@@ -25,13 +25,9 @@ export function getFavoritesByType(type, page = 1, size = 20) {
  * 添加收藏
  * @param {string} targetType - restaurant/interpreter/scenic/travel_guide
  * @param {number} targetId - 目标ID
- * @param {number} [folderId] - 保留参数，当前后端未实现命名收藏夹分组，传值不生效
  */
-export function addFavorite(targetType, targetId, folderId = null) {
-  // 注意：folderId 目前后端仅做字段落库，没有分组管理接口，传 null 即可
-  const data = { targetType, targetId }
-  if (folderId) data.folderId = folderId
-  return post('/favorites', data)
+export function addFavorite(targetType, targetId) {
+  return post('/favorites', { targetType, targetId })
 }
 
 /**

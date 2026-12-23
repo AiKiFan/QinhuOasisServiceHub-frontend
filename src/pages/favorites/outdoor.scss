@@ -88,6 +88,53 @@
   padding: 24rpx;
 }
 
+.load-more,
+.no-more {
+  display: flex;
+  justify-content: center;
+  padding: 24rpx 0 32rpx;
+
+  &__text {
+    color: $outdoor-muted;
+    font-size: 24rpx;
+  }
+}
+
+.load-more__text {
+  padding: 16rpx 40rpx;
+  border-radius: $radius-pill;
+  background-color: $color-primary-light;
+  color: $outdoor-primary;
+  font-weight: 500;
+}
+
+.undo-bar {
+  position: fixed;
+  right: 32rpx;
+  bottom: 180rpx;
+  left: 32rpx;
+  z-index: 900;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 24rpx 32rpx;
+  border-radius: 24rpx;
+  background-color: rgba(31, 45, 38, 0.92);
+  box-shadow: 0 12rpx 32rpx rgba(20, 35, 29, 0.2);
+
+  &__text {
+    color: #ffffff;
+    font-size: 26rpx;
+  }
+
+  &__action {
+    padding: 8rpx 16rpx;
+    color: #f6d7a7;
+    font-size: 26rpx;
+    font-weight: 600;
+  }
+}
+
 .favorite-card {
   display: flex;
   align-items: center;

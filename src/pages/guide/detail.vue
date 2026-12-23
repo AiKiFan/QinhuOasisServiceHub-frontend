@@ -7,6 +7,7 @@ import { getCommentList, postComment, deleteComment, COMMENT_TARGET_TYPE } from 
 import { addFavorite, removeFavorite, checkFavorite, FAVORITE_TYPE } from '@/api/favorites'
 import { getUser, isLoggedIn, requireLogin } from '@/utils/auth'
 import { getLanguage, t } from '@/utils/i18n'
+import { appendUniqueById, hasMorePages, normalizePageResult } from '@/utils/pagination'
 import SafeImage from '@/components/SafeImage/index.vue'
 import { previewImage } from '@/utils/image'
 
@@ -14,6 +15,10 @@ const id = ref(null)
 const detail = ref(null)
 const comments = ref([])
 const commentTotal = ref(0)
+const commentPage = ref(1)
+const COMMENT_PAGE_SIZE = 10
+const hasMoreComments = ref(false)
+const loadingMoreComments = ref(false)
 const commentText = ref('')
 const liked = ref(false)
 const favorited = ref(false)
@@ -80,7 +85,7 @@ async function loadDetail() {
       liked.value = false
       favorited.value = false
     }
-    await loadComments()
+    await loadComments(true)
   } catch {
     loadError.value = true
   } finally {
@@ -141,24 +146,54 @@ async function submitComment() {
     commentText.value = ''
     replyTarget.value = null
     uni.showToast({ title: t('guide.detail.commentSuccess'), icon: 'success' })
-    await loadComments()
+    await loadComments(true)
   } finally {
     submittingComment.value = false
   }
 }
 
-async function loadComments() {
-  const result = await getCommentList({
-    targetId: id.value,
-    targetType: COMMENT_TARGET_TYPE.POST,
-    page: 1,
-    size: 20,
-  })
-  comments.value = result?.list || []
-  commentTotal.value = result?.total || comments.value.length
+async function loadComments(refresh = true) {
+  if (refresh) {
+    const result = await getCommentList({
+      targetId: id.value,
+      targetType: COMMENT_TARGET_TYPE.POST,
+      page: 1,
+      size: COMMENT_PAGE_SIZE,
+    })
+    const { list, total } = normalizePageResult(result)
+    comments.value = list
+    commentPage.value = 1
+    commentTotal.value = total
+    hasMoreComments.value = hasMorePages(total, list.length)
+  } else {
+    if (loadingMoreComments.value || !hasMoreComments.value) return
+    loadingMoreComments.value = true
+    try {
+      const nextPage = commentPage.value + 1
+      const result = await getCommentList({
+        targetId: id.value,
+        targetType: COMMENT_TARGET_TYPE.POST,
+        page: nextPage,
+        size: COMMENT_PAGE_SIZE,
+      })
+      const { list, total } = normalizePageResult(result)
+      const merged = appendUniqueById(comments.value, list)
+      comments.value = merged
+      commentPage.value = nextPage
+      commentTotal.value = total
+      hasMoreComments.value = hasMorePages(total, merged.length)
+    } finally {
+      loadingMoreComments.value = false
+    }
+  }
   if (detail.value) {
     detail.value.commentCount = commentTotal.value
   }
+}
+
+function loadMoreComments() {
+  if (loadingMoreComments.value || !hasMoreComments.value) return
+  loadComments(false)
 }
 
 function startReply(comment) {
@@ -187,7 +222,7 @@ async function removeComment(comment) {
   try {
     await deleteComment(comment.id)
     uni.showToast({ title: t('guide.detail.commentDeleted'), icon: 'success' })
-    await loadComments()
+    await loadComments(true)
   } finally {
     deletingCommentId.value = null
   }
@@ -349,6 +384,12 @@ onShow(() => {
             {{ expandedCommentIds.has(comment.id) ? t('guide.detail.collapseReplies') : t('guide.detail.moreReplies', { count: comment.replies.length - 2 }) }}
           </view>
         </view>
+        <view v-if="comments.length > 0 && hasMoreComments" class="load-more-comments" @tap="loadMoreComments">
+          <text class="load-more-comments__text">{{ loadingMoreComments ? t('common.loading') : t('common.loadMore') }}</text>
+        </view>
+        <view v-else-if="comments.length > 0" class="comment-no-more">
+          <text>{{ t('common.noMore') }}</text>
+        </view>
         <view v-if="comments.length === 0" class="comment-empty">{{ t('guide.detail.commentEmpty') }}</view>
         <view class="comment-input">
           <view v-if="replyTarget" class="replying-to">
@@ -395,7 +436,7 @@ onShow(() => {
 .rich-content { color: $color-text-primary; font-size: 29rpx; line-height: 1.8; word-break: break-word; }.image-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12rpx; margin-top: 28rpx; }.detail-image { width: 100%; height: 190rpx; }
 .owner-actions { margin: 0 24rpx 22rpx; display: flex; flex-wrap: wrap; gap: 14rpx; }.action-btn { flex: 1; min-width: 0; height: 72rpx; padding: 0 12rpx; border: 0; border-radius: 14rpx; color: $color-text-secondary; background: #fff; font-size: 23rpx; }.action-btn--primary { color: #fff; background: $color-primary; }.action-btn--danger { color: #d65c4c; background: #fff7f5; }.edit-tip { display: block; width: 100%; margin-top: 4rpx; color: $color-text-hint; font-size: 21rpx; line-height: 1.4; }
 .interaction-bar { display: flex; justify-content: space-around; margin: 0 24rpx 22rpx; padding: 26rpx; color: $color-text-secondary; background: #fff; border-radius: 18rpx; }.interaction-bar .active { color: $color-primary; font-weight: 650; }
-.comment-card { margin: 0 24rpx; }.section-title { display: block; margin-bottom: 22rpx; color: $color-text-primary; font-size: 30rpx; font-weight: 650; }.comment-thread { border-bottom: 2rpx solid $color-divider; }.comment-item { display: flex; gap: 14rpx; padding: 18rpx 0; }.comment-item--reply { margin-left: 58rpx; padding-top: 10rpx; border-bottom: 0; }.comment-main { flex: 1; min-width: 0; }.comment-name { color: $color-text-primary; font-size: 25rpx; }.reply-to { margin-left: 8rpx; color: $color-text-hint; font-size: 21rpx; }.comment-time { margin-left: 14rpx; color: $color-text-hint; font-size: 20rpx; }.comment-text { display: block; margin-top: 10rpx; color: $color-text-secondary; font-size: 25rpx; line-height: 1.5; word-break: break-word; }.comment-actions { display: flex; gap: 24rpx; margin-top: 12rpx; color: $color-primary; font-size: 22rpx; }.comment-delete { color: #c85a4c; }.reply-toggle { margin: 0 0 16rpx 58rpx; color: $color-primary; font-size: 22rpx; }.comment-empty { padding: 30rpx 0; text-align: center; color: $color-text-hint; font-size: 24rpx; }.comment-input { position: relative; display: flex; gap: 12rpx; margin-top: 22rpx; }.comment-input input { flex: 1; min-width: 0; height: 72rpx; padding: 0 20rpx; border-radius: 36rpx; background: $color-bg-page; font-size: 24rpx; }.comment-input button { flex: 0 0 120rpx; width: 120rpx; height: 72rpx; line-height: 72rpx; padding: 0; border-radius: 36rpx; color: #fff; background: $color-primary; font-size: 24rpx; }.comment-input button[disabled] { opacity: .6; }.replying-to { position: absolute; bottom: 82rpx; left: 12rpx; display: flex; align-items: center; gap: 10rpx; color: $color-text-hint; font-size: 22rpx; }.reply-cancel { color: $color-primary; font-size: 30rpx; }
+.comment-card { margin: 0 24rpx; }.section-title { display: block; margin-bottom: 22rpx; color: $color-text-primary; font-size: 30rpx; font-weight: 650; }.comment-thread { border-bottom: 2rpx solid $color-divider; }.comment-item { display: flex; gap: 14rpx; padding: 18rpx 0; }.comment-item--reply { margin-left: 58rpx; padding-top: 10rpx; border-bottom: 0; }.comment-main { flex: 1; min-width: 0; }.comment-name { color: $color-text-primary; font-size: 25rpx; }.reply-to { margin-left: 8rpx; color: $color-text-hint; font-size: 21rpx; }.comment-time { margin-left: 14rpx; color: $color-text-hint; font-size: 20rpx; }.comment-text { display: block; margin-top: 10rpx; color: $color-text-secondary; font-size: 25rpx; line-height: 1.5; word-break: break-word; }.comment-actions { display: flex; gap: 24rpx; margin-top: 12rpx; color: $color-primary; font-size: 22rpx; }.comment-delete { color: #c85a4c; }.reply-toggle { margin: 0 0 16rpx 58rpx; color: $color-primary; font-size: 22rpx; }.load-more-comments { display: flex; justify-content: center; padding: 18rpx 0; }.load-more-comments__text { padding: 10rpx 30rpx; border-radius: 30rpx; color: $color-primary; background: $color-primary-light; font-size: 22rpx; }.comment-no-more { padding: 18rpx 0; text-align: center; color: $color-text-hint; font-size: 22rpx; }.comment-empty { padding: 30rpx 0; text-align: center; color: $color-text-hint; font-size: 24rpx; }.comment-input { position: relative; display: flex; gap: 12rpx; margin-top: 22rpx; }.comment-input input { flex: 1; min-width: 0; height: 72rpx; padding: 0 20rpx; border-radius: 36rpx; background: $color-bg-page; font-size: 24rpx; }.comment-input button { flex: 0 0 120rpx; width: 120rpx; height: 72rpx; line-height: 72rpx; padding: 0; border-radius: 36rpx; color: #fff; background: $color-primary; font-size: 24rpx; }.comment-input button[disabled] { opacity: .6; }.replying-to { position: absolute; bottom: 82rpx; left: 12rpx; display: flex; align-items: center; gap: 10rpx; color: $color-text-hint; font-size: 22rpx; }.reply-cancel { color: $color-primary; font-size: 30rpx; }
 
 /* 删除确认弹窗 */
 .confirm-mask {

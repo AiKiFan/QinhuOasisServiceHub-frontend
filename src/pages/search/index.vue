@@ -9,6 +9,7 @@ import { searchRestaurants, searchInterpreters } from '@/api/search'
 import { searchScenicSpots } from '@/api/scenic'
 import { getLanguage, t } from '@/utils/i18n'
 import { translateRestaurantCategory } from '@/utils/restaurant'
+import { appendUnique, hasMorePages, normalizePageResult } from '@/utils/pagination'
 import TabBar from '@/components/TabBar/index.vue'
 import AppNavBar from '@/components/AppNavBar/index.vue'
 import AppButton from '@/components/AppButton/index.vue'
@@ -22,65 +23,17 @@ const SEARCH_TYPES = {
   SCENIC: 'scenic',
 }
 
-/** 餐厅分类中英文映射（双向匹配） */
-const CATEGORY_MAP = {
-  // 英文 → 中文
-  'chinese food': '中餐',
-  'chinese': '中餐',
-  'chinese cuisine': '中餐',
-  'western food': '西餐',
-  'western': '西餐',
-  'western cuisine': '西餐',
-  'cafe': '咖啡',
-  'coffee': '咖啡',
-  'dessert': '甜品',
-  'desserts': '甜品',
-  'sweets': '甜品',
-  'hotpot': '火锅',
-  'bbq': '烧烤',
-  'noodles': '面馆',
-  'noodle': '面馆',
-  'seafood': '海鲜',
-  'vegetarian': '素食',
-  'fast food': '快餐',
-  'japanese': '日料',
-  'japanese food': '日料',
-  'korean': '韩餐',
-  'korean food': '韩餐',
-  'buffet': '自助餐',
-  // 中文 → 英文
-  '中餐': 'Chinese Food',
-  '西餐': 'Western Food',
-  '咖啡': 'Coffee',
-  '甜品': 'Dessert',
-  '火锅': 'Hotpot',
-  '烧烤': 'BBQ',
-  '面馆': 'Noodles',
-  '海鲜': 'Seafood',
-  '素食': 'Vegetarian',
-  '快餐': 'Fast Food',
-  '日料': 'Japanese',
-  '韩餐': 'Korean',
-  '自助餐': 'Buffet',
-}
+/** 各搜索类型独立分页状态 */
+const SEARCH_TYPE_KEYS = [SEARCH_TYPES.RESTAURANT, SEARCH_TYPES.INTERPRETER, SEARCH_TYPES.SCENIC]
+const typePagination = ref(createTypePagination())
+let searchRequestId = 0
 
-/**
- * 检查关键词是否与分类标签匹配（支持中英文互查）
- * 例如搜 "Chinese Food" 能匹配 "中餐"，搜 "中餐" 也能匹配
- */
-function categoryMatch(category, keyword) {
-  if (!category) return false
-  const cat = category.toLowerCase()
-  const kw = keyword.toLowerCase().trim()
-  // 直接匹配
-  if (cat.includes(kw)) return true
-  // 通过映射表互查
-  const mappedCat = CATEGORY_MAP[cat]
-  const mappedKw = CATEGORY_MAP[kw]
-  if (mappedCat && mappedCat.toLowerCase().includes(kw)) return true
-  if (mappedKw && mappedKw.toLowerCase().includes(cat)) return true
-  if (mappedCat && mappedKw && mappedCat === mappedKw) return true
-  return false
+function createTypePagination() {
+  return {
+    [SEARCH_TYPES.RESTAURANT]: { page: 0, total: 0, loaded: 0 },
+    [SEARCH_TYPES.INTERPRETER]: { page: 0, total: 0, loaded: 0 },
+    [SEARCH_TYPES.SCENIC]: { page: 0, total: 0, loaded: 0 },
+  }
 }
 
 /** 当前搜索类型 */
@@ -124,29 +77,6 @@ const typeLabels = computed(() => [
   { key: SEARCH_TYPES.SCENIC, label: t('search.type.scenic') },
 ])
 
-/** 验证餐厅结果是否匹配关键词 */
-function isValidRestaurantResult(item, keyword) {
-  return categoryMatch(item.category, keyword) ||
-         (item.displayName && item.displayName.toLowerCase().includes(keyword.toLowerCase()))
-}
-
-/** 验证译员结果是否匹配关键词 */
-function isValidInterpreterResult(item, keyword) {
-  const kw = keyword.toLowerCase()
-  return (item.realName && item.realName.toLowerCase().includes(kw)) ||
-         (item.nickname && item.nickname.toLowerCase().includes(kw)) ||
-         (item.school && item.school.toLowerCase().includes(kw))
-}
-
-/** 验证景点结果是否匹配关键词 */
-function isValidScenicResult(item, keyword) {
-  const kw = keyword.toLowerCase()
-  return (item.displayName && item.displayName.toLowerCase().includes(kw)) ||
-         (item.name && item.name.toLowerCase().includes(kw)) ||
-         (item.address && item.address.toLowerCase().includes(kw)) ||
-         (item.desc && item.desc.toLowerCase().includes(kw))
-}
-
 /** 加载搜索历史 */
 function loadSearchHistory() {
   try {
@@ -170,77 +100,140 @@ function switchType(type) {
   if (keyword.value.trim()) performSearch(true)
 }
 
+function requestByType(type, word, page) {
+  if (type === SEARCH_TYPES.RESTAURANT) return searchRestaurants(word, page, PAGE_SIZE)
+  if (type === SEARCH_TYPES.INTERPRETER) return searchInterpreters(word, page, PAGE_SIZE)
+  return searchScenicSpots(word, page, PAGE_SIZE)
+}
+
+function mapResultItems(type, list) {
+  return list.map(item => ({ ...item, type }))
+}
+
+function updateHasMore(type) {
+  if (type === SEARCH_TYPES.ALL) {
+    hasMore.value = SEARCH_TYPE_KEYS.some(key => {
+      const state = typePagination.value[key]
+      return hasMorePages(state.total, state.loaded)
+    })
+    return
+  }
+  const state = typePagination.value[type]
+  hasMore.value = hasMorePages(state.total, state.loaded)
+}
+
 /** 执行搜索 */
 async function performSearch(refresh = true) {
   const word = keyword.value.trim()
-  if (!word) { searchResults.value = []; return }
+  if (!word) {
+    searchResults.value = []
+    searchTotal.value = 0
+    hasMore.value = false
+    return
+  }
 
+  const requestId = refresh ? ++searchRequestId : searchRequestId
+  const activeType = searchType.value
   if (refresh) {
     currentPage.value = 1
     searchResults.value = []
+    searchTotal.value = 0
     hasMore.value = true
+    typePagination.value = createTypePagination()
+    hasError.value = false
     loading.value = true
+    loadingMore.value = false
   } else {
+    if (loadingMore.value || !hasMore.value) return
     loadingMore.value = true
   }
-  hasError.value = false
 
   try {
-    let result
-    if (searchType.value === SEARCH_TYPES.RESTAURANT) {
-      const res = await searchRestaurants(word, currentPage.value, PAGE_SIZE).catch(() => ({ list: [] }))
-      const filtered = (res.list || [])
-        .filter(item => isValidRestaurantResult(item, word))
-        .map(item => ({ ...item, type: SEARCH_TYPES.RESTAURANT }))
-      result = { list: filtered, total: filtered.length }
-    } else if (searchType.value === SEARCH_TYPES.INTERPRETER) {
-      const res = await searchInterpreters(word, currentPage.value, PAGE_SIZE).catch(() => ({ list: [] }))
-      const filtered = (res.list || [])
-        .filter(item => isValidInterpreterResult(item, word))
-        .map(item => ({ ...item, type: SEARCH_TYPES.INTERPRETER }))
-      result = { list: filtered, total: filtered.length }
-    } else if (searchType.value === SEARCH_TYPES.SCENIC) {
-      const res = await searchScenicSpots(word, currentPage.value, PAGE_SIZE).catch(() => ({ list: [] }))
-      const filtered = (res.list || [])
-        .filter(item => isValidScenicResult(item, word))
-        .map(item => ({ ...item, type: SEARCH_TYPES.SCENIC }))
-      result = { list: filtered, total: filtered.length }
+    if (activeType === SEARCH_TYPES.ALL) {
+      const targetTypes = refresh
+        ? SEARCH_TYPE_KEYS
+        : SEARCH_TYPE_KEYS.filter(key => {
+            const state = typePagination.value[key]
+            return hasMorePages(state.total, state.loaded)
+          })
+      if (targetTypes.length === 0) {
+        hasMore.value = false
+        return
+      }
+      const nextPages = Object.fromEntries(
+        targetTypes.map(key => [key, refresh ? 1 : typePagination.value[key].page + 1])
+      )
+      const settled = await Promise.allSettled(
+        targetTypes.map(key => requestByType(key, word, nextPages[key]))
+      )
+      if (requestId !== searchRequestId) return
+      const failedCount = settled.filter(item => item.status === 'rejected').length
+      if (refresh && failedCount > 0) {
+        throw new Error('search failed')
+      }
+      let incoming = []
+      let totalSum = 0
+      let loadedSum = 0
+      settled.forEach((item, index) => {
+        const type = targetTypes[index]
+        if (item.status !== 'fulfilled') return
+        const { list, total } = normalizePageResult(item.value)
+        const state = typePagination.value[type]
+        state.page = nextPages[type]
+        state.total = total
+        state.loaded += list.length
+        totalSum += total
+        loadedSum += state.loaded
+        incoming = incoming.concat(mapResultItems(type, list))
+      })
+      if (refresh && failedCount === 0) {
+        searchTotal.value = totalSum
+      }
+      const merged = appendUnique(
+        refresh ? [] : searchResults.value,
+        incoming,
+        item => `${item.type}-${item.id}`
+      )
+      searchResults.value = merged
+      updateHasMore(SEARCH_TYPES.ALL)
+      if (refresh) saveSearchHistory(word)
     } else {
-      // 并行搜索所有类型，用try-catch包裹避免单个失败影响全部
-      const [rRes, iRes, sRes] = await Promise.all([
-        searchRestaurants(word, currentPage.value, PAGE_SIZE).catch(() => ({ list: [] })),
-        searchInterpreters(word, currentPage.value, PAGE_SIZE).catch(() => ({ list: [] })),
-        searchScenicSpots(word, currentPage.value, PAGE_SIZE).catch(() => ({ list: [] })),
-      ])
-      const rItems = (rRes.list || [])
-        .filter(item => isValidRestaurantResult(item, word))
-        .map(i => ({ ...i, type: SEARCH_TYPES.RESTAURANT }))
-      const iItems = (iRes.list || [])
-        .filter(item => isValidInterpreterResult(item, word))
-        .map(i => ({ ...i, type: SEARCH_TYPES.INTERPRETER }))
-      const sItems = (sRes.list || [])
-        .filter(item => isValidScenicResult(item, word))
-        .map(i => ({ ...i, type: SEARCH_TYPES.SCENIC }))
-      const items = [...rItems, ...iItems, ...sItems]
-      result = { list: items, total: items.length }
+      const page = refresh ? 1 : typePagination.value[activeType].page + 1
+      const res = await requestByType(activeType, word, page)
+      if (requestId !== searchRequestId) return
+      const { list, total } = normalizePageResult(res)
+      const state = typePagination.value[activeType]
+      state.page = page
+      state.total = total
+      state.loaded += list.length
+      const merged = appendUnique(
+        refresh ? [] : searchResults.value,
+        mapResultItems(activeType, list),
+        item => `${item.type}-${item.id}`
+      )
+      searchResults.value = merged
+      searchTotal.value = total
+      updateHasMore(activeType)
+      if (refresh) saveSearchHistory(word)
     }
-
-    searchTotal.value = result.total
-    searchResults.value = refresh ? result.list : [...searchResults.value, ...result.list]
-    if (word) saveSearchHistory(word)
-    hasMore.value = searchResults.value.length < searchTotal.value
   } catch {
-    hasError.value = true
+    if (requestId === searchRequestId && refresh) {
+      hasError.value = true
+      searchResults.value = []
+      searchTotal.value = 0
+      hasMore.value = false
+    }
   } finally {
-    loading.value = false
-    loadingMore.value = false
+    if (requestId === searchRequestId) {
+      loading.value = false
+      loadingMore.value = false
+    }
   }
 }
 
 /** 加载更多 */
 function loadMore() {
   if (loadingMore.value || !hasMore.value) return
-  currentPage.value++
   performSearch(false)
 }
 
@@ -317,9 +310,15 @@ function handleSearch() {
 
 /** 清空搜索 */
 function clearSearch() {
+  searchRequestId++
   keyword.value = ''
   searchResults.value = []
   searchTotal.value = 0
+  typePagination.value = createTypePagination()
+  hasError.value = false
+  hasMore.value = false
+  loading.value = false
+  loadingMore.value = false
   suggestions.value = []
   showSuggestions.value = false
 }
