@@ -18,16 +18,16 @@
 
 ## 1. 项目简介
 
-沁湖驿站前端是基于 uni-app 与 Vue 3 构建的智慧旅游服务应用，当前主要面向 H5 开发调试，同时保留多端编译能力。项目以暖珊瑚色与米白色为主视觉，提供景区导览、餐厅排行、译员预约、智慧停车、投诉建议、官方攻略、游客攻略、收藏评论和后台管理等功能。
+沁湖驿站前端是基于 uni-app 与 Vue 3 构建的智慧旅游服务应用，当前主要面向 H5 开发调试，同时保留多端编译能力。项目以暖珊瑚色与米白色为主视觉，提供景区导览、地图导航、餐厅排行、译员预约与订单管理、智慧停车、投诉建议、官方攻略、游客攻略、收藏评论、账号安全和后台管理等功能。
 
-前端默认通过统一请求封装访问后端：
+前端默认通过统一请求封装访问同源 `/api`：
 
 ```text
-H5:      http://{当前访问主机}:8080/api
-非 H5:   http://localhost:8080/api
+默认：/api（由 Vite 代理或 Nginx 网关转发到后端）
+覆盖：构建或运行时设置 VITE_API_BASE_URL 可指向独立后端地址
 ```
 
-例如前端以 `http://localhost:3000/#/` 运行时，接口会请求 `http://localhost:8080/api`。
+例如前端以 `http://localhost:3000/#/` 运行时，请求会发往 `http://localhost:3000/api`，本地开发由 `vite.config.js` 的代理转发到后端。
 
 ---
 
@@ -35,18 +35,19 @@ H5:      http://{当前访问主机}:8080/api
 
 | 模块 | 页面/能力 |
 | --- | --- |
-| 首页 | 天气卡片、首页轮播、功能入口、自定义底部导航 |
-| 登录注册 | 账号登录、账号注册、Token 本地保存、登录状态恢复 |
-| 景区导览 | 景点列表、景点详情、收藏、后台景点管理 |
-| 餐厅服务 | 餐厅列表、详情、相册、排行榜、后台餐厅管理 |
+| 首页 | 天气卡片、Hero 轮播、功能入口、搜索入口、自定义底部导航 |
+| 登录注册 | 账号登录、注册、Token 本地保存、登录状态恢复、未登录自动跳转登录页 |
+| 账号安全 | 邮箱验证码修改密码、换绑手机号、忘记密码重置 |
+| 景区导览 | 景点列表、景点详情、收藏、高德地图路线规划与导航、后台景点管理 |
+| 餐厅服务 | 餐厅列表、标签筛选、详情、相册、排行榜、地图导航、后台餐厅管理 |
 | 译员服务 | 译员列表、详情、预约下单、申请成为译员、我的申请、后台审核 |
-| 译员订单 | 我的订单、收到的订单、订单详情、接单、拒单、取消、完成 |
+| 译员订单 | 我的订单、收到的订单、订单详情、接单、拒单、取消、取消协商、完成、确认收款、评价 |
 | 智慧停车 | 停车区列表、车位选择、车牌输入、预约、离场结算 |
 | 投诉建议 | 提交图文反馈、我的反馈、详情跟进、关闭/确认解决、后台处理 |
 | 官方攻略/游客攻略 | 攻略列表、详情、发布、编辑、图片增删改、封面设置、点赞、评论与楼层回复、收藏、公开/私密、我的攻略、后台审核 |
-| 收藏中心 | 按类型查看收藏景点、餐厅、译员、攻略；命名收藏夹分组已确认不做，相关页面与接口封装已移除 |
-| 个人中心 | 用户资料、角色入口、我的订单、我的反馈、我的攻略、管理入口 |
-| 国际化 | 中英文切换，接口自动携带 `Accept-Language` |
+| 收藏中心 | 按类型查看收藏景点、餐厅、译员、攻略；收藏数据走后端接口 |
+| 个人中心 | 用户资料、角色入口、我的订单、我的反馈、我的攻略、账号安全、管理入口 |
+| 国际化 | 中英文切换，页面文案与接口 `Accept-Language` 同步切换 |
 
 ---
 
@@ -61,7 +62,7 @@ H5:      http://{当前访问主机}:8080/api
 | 样式 | SCSS | 全局变量与页面局部样式 |
 | HTTP | `uni.request` | 统一封装请求、Token、语言头、错误提示 |
 | 本地存储 | `uni.setStorageSync` / IndexedDB | Token、用户信息、语言、缓存图片 |
-| 资源展示 | 自定义组件 | SafeImage、WeatherCard、HomeSwiper、TabBar 等 |
+| 资源展示 | 自定义组件 | SafeImage、WeatherCard、HomeHero、AppNavBar、AppConfirmDialog、TabBar 等 |
 
 ---
 
@@ -72,32 +73,37 @@ QinhuOasisServiceHub-frontend
 ├── src
 │   ├── api                    # 后端接口封装
 │   ├── components             # 通用组件
+│   │   ├── AppButton / AppCard / AppTag / AppNavBar / AppConfirmDialog
 │   │   ├── TabBar             # 自定义底部导航，使用本地 SVG 图标
 │   │   ├── SafeImage          # 图片兼容、兜底、预览、IndexedDB 缓存
 │   │   ├── WeatherCard        # 天气卡片
-│   │   ├── HomeSwiper         # 首页轮播
-│   │   ├── Skeleton           # 骨架屏
-│   │   ├── PullRefresh        # 下拉刷新
+│   │   ├── HomeHero           # 首页 Hero 轮播
 │   │   ├── LicensePlateInput  # 车牌输入
-│   │   ├── ErrorPage         # 错误提示页（已定义，暂未被页面引用）
+│   │   ├── PasswordInput      # 密码输入
+│   │   ├── Skeleton           # 骨架屏
+│   │   └── PullRefresh        # 下拉刷新
 │   ├── pages                  # 业务页面
+│   │   ├── account-security   # 账号安全与改密
+│   │   ├── forgot-password    # 忘记密码
 │   │   ├── admin              # 后台管理页面
 │   │   ├── feedback           # 投诉建议页面
 │   │   ├── guide              # 攻略发布、列表、详情、我的攻略
 │   │   ├── interpreter        # 译员资料与申请
 │   │   ├── interpreter-orders # 译员订单
+│   │   ├── map                # 高德地图路线规划与导航
 │   │   ├── parking            # 智慧停车
 │   │   ├── profile            # 个人中心
 │   │   ├── restaurant         # 餐厅页面
 │   │   └── scenic             # 景点页面
 │   ├── static                 # 静态资源与本地图标
 │   ├── styles                 # 全局样式与变量
-│   ├── utils                  # 请求、认证、国际化、图片缓存等工具
-│   │   ├── request.js         # 统一请求封装（在用）
-│   │   ├── auth.js            # Token、用户信息、角色（在用）
-│   │   ├── i18n.js            # 语言切换（在用）
-│   │   ├── image.js / image-cache.js  # 图片地址处理与本地缓存（在用）
-│   │   └── analytics.js / share.js / favorites.js / cache.js  # 早期遗留工具，当前没有被任何页面引用
+│   ├── utils                  # 请求、认证、国际化、图片缓存、地图、订单、分页、评价等工具
+│   │   ├── request.js         # 统一请求封装（同源 /api、错误处理、幂等键）
+│   │   ├── auth.js            # Token、用户信息、角色与登录跳转
+│   │   ├── i18n.js            # 语言切换
+│   │   ├── image.js / image-cache.js  # 图片地址处理与本地缓存
+│   │   ├── map.js             # 高德网页/App URI 导航与出行方式映射
+│   │   └── order.js / review.js / pagination.js / password.js / upload.js / weather.js
 │   ├── App.vue
 │   ├── main.js
 │   └── pages.json             # 页面路由配置
@@ -121,6 +127,8 @@ QinhuOasisServiceHub-frontend
 | `pages/profile/edit` | 资料编辑 |
 | `pages/login/index` | 登录 |
 | `pages/register/index` | 注册 |
+| `pages/forgot-password/index` | 忘记密码 |
+| `pages/account-security/index` | 账号安全与修改密码 |
 
 ### 5.2 业务页面
 
@@ -131,6 +139,7 @@ QinhuOasisServiceHub-frontend
 | `pages/restaurant/list` | 餐厅列表 |
 | `pages/restaurant/detail` | 餐厅详情 |
 | `pages/restaurant/album` | 餐厅相册 |
+| `pages/map/navigation` | 地图路线规划与导航 |
 | `pages/interpreter/list` | 译员列表 |
 | `pages/interpreter/detail` | 译员详情 |
 | `pages/interpreter/booking` | 预约译员 |
@@ -151,6 +160,7 @@ QinhuOasisServiceHub-frontend
 
 | 路由 | 说明 |
 | --- | --- |
+| `pages/admin/user-list` | 用户管理 |
 | `pages/admin/interpreter-review` | 译员审核 |
 | `pages/admin/interpreter-edit` | 编辑译员资料 |
 | `pages/admin/feedback-list` | 投诉建议管理 |
@@ -167,12 +177,12 @@ QinhuOasisServiceHub-frontend
 
 `src/utils/request.js` 统一封装 `uni.request`：
 
-- 自动拼接后端基础地址。
+- 自动拼接基础地址，默认同源 `/api`，可通过 `VITE_API_BASE_URL` 覆盖。
 - 自动携带 `Content-Type: application/json`。
-- 登录后自动携带 `Authorization: Bearer <token>`。
+- 登录后自动携带 `Authorization: Bearer <token>`，预约等接口支持生成并携带 `Idempotency-Key`。
 - 自动携带 `Accept-Language`，与后端国际化逻辑联动。
-- 统一解析 `{ code, message, data }` 响应结构。
-- 业务失败或网络异常时统一弹出提示。
+- 统一解析 `{ code, message, data }` 响应结构，业务失败或网络异常时统一提示。
+- 遇到 401 或 1005（登录失效/令牌版本失效）时清理本地登录态并跳转登录页，同时避免并发请求重复跳转。
 
 ### 6.2 登录态与角色
 
@@ -221,14 +231,41 @@ QinhuOasisServiceHub-frontend
 
 停车页面按“停车区 -> 车位”展示，用户输入车牌后预约具体车位，离场时由后端按实际停车时长向上取整计费。前端只负责状态展示和操作入口，车位并发控制与费用计算以后端为准。
 
+### 6.8 译员订单模块
+
+译员订单页面覆盖游客与译员双方视角：
+
+- 游客在“我的订单”查看预约、接单进度、取消协商状态和订单详情，可确认完成并评价译员。
+- 译员在“收到的订单”按状态筛选并接单、拒单、完成服务、确认收到线下转账。
+- 待接单及满足时间条件的待服务订单可直接取消，其余状态进入取消协商，支持同意、拒绝和撤回申请。
+- 详情页根据订单状态与订单双方身份展示操作按钮，并显示对应的取消、协商和评价结果。
+
+### 6.9 地图导航模块
+
+`pages/map/navigation` 与 `utils/map.js` 提供路线规划和高德地图跳转：
+
+- 页面内展示地图与出行方式选择（驾车、公交、步行、骑行等）。
+- 通过高德 URI API 生成路线规划链接，并同步当前选择的出行方式。
+- 手机浏览器优先尝试唤起高德 App 并携带出行方式，未安装或唤起超时后回退高德网页版路线规划页。
+- 驾车使用导航 scheme 直接开始导航，其他出行方式使用路线规划 scheme，避免所有方式都进入驾车。
+
+### 6.10 账号安全模块
+
+账号安全相关页面由 `pages/account-security`、`pages/forgot-password` 与 `api/auth.js`、`api/user.js` 实现：
+
+- 注册时填写手机号与绑定邮箱。
+- 支持邮箱验证码修改密码、换绑手机号。
+- 未登录用户可通过账号、绑定邮箱和验证码重置密码。
+- 修改密码或绑定信息后自动携带对应验证码场景参数，并处理登录态失效跳转。
+
 ---
 
 ## 7. 接口封装概览
 
 | 文件 | 说明 |
 | --- | --- |
-| `src/api/auth.js` | 登录、注册 |
-| `src/api/user.js` | 当前用户信息查询与更新 |
+| `src/api/auth.js` | 登录、注册、邮箱验证码、忘记密码重置 |
+| `src/api/user.js` | 当前用户信息查询与更新、修改密码、换绑手机号 |
 | `src/api/weather.js` | 实时天气与预报 |
 | `src/api/restaurant.js` | 餐厅列表、详情、排行 |
 | `src/api/scenic.js` | 景点列表、详情、后台管理 |
@@ -250,7 +287,7 @@ QinhuOasisServiceHub-frontend
 
 - Node.js 18+
 - npm 9+
-- 后端服务：`http://localhost:8080/api` 或当前局域网主机的 `8080/api`
+- 后端服务：本地默认 `http://localhost:8080/api`，联调时按需修改 `vite.config.js` 中 `/api` 代理目标或设置 `VITE_API_BASE_URL`
 
 ### 8.2 安装依赖
 
@@ -271,7 +308,7 @@ npm run dev:h5
 npm run dev:custom -- --port 3000
 ```
 
-当前 `vite.config.js` 中保留了 `/api` 代理配置，但普通 API 请求由 `src/utils/request.js` 直接指向后端 `8080/api`，因此本地联调时请优先确认后端服务和网络地址可访问。
+`vite.config.js` 默认监听 3000 端口并配置了 `/api` 代理，`src/utils/request.js` 默认使用同源 `/api` 路径。本地联调时请将代理目标改为本机可访问的后端地址，或通过构建环境变量 `VITE_API_BASE_URL` 指定独立后端地址。
 
 ### 8.4 打包
 
@@ -286,8 +323,9 @@ npm run build:h5
 ## 9. 联调注意事项
 
 - 后端默认端口为 `8080`，上下文路径为 `/api`。
+- 生产部署由 Nginx 网关统一代理同源 `/api`，前端构建时无需硬编码后端主机名。
 - 如果使用手机访问 H5，需要电脑、手机、后端、MinIO 处在可互通网络中。
-- H5 请求基础地址使用当前访问页面的主机名加 `8080` 端口；例如访问 `http://192.168.1.10:3000/#/`，接口会请求 `http://192.168.1.10:8080/api`。
+- 本地开发默认请求同源 `/api`，由 `vite.config.js` 代理转发；如果代理目标与本机后端地址不一致，请同步修改代理配置或使用 `VITE_API_BASE_URL`。
 - 切换中英文时会同步改变请求头 `Accept-Language`，后端会按语言返回部分展示字段。
 - 图片无法展示时，优先检查 MinIO endpoint、Bucket 访问策略、对象 URL 主机名与前端访问设备是否互通。
 - 攻略、反馈等上传图片前，需要后端 `/files/upload` 或对应业务上传接口可正常访问。
@@ -302,10 +340,3 @@ npm run build:h5
 - 新增固定文案时同步补充中英文翻译，避免语言切换后仍出现单侧语言。
 - 新增图片展示优先使用 `SafeImage`，避免直接依赖固定 MinIO 主机名。
 - 调试能力与正式功能应保持边界清晰，例如 H5 `S` 键切换语言属于临时调试能力。
-
----
-
-## 11. 已知未完成项
-
-- **遗留工具文件**：`utils/analytics.js`、`utils/share.js`、`utils/favorites.js`、`utils/cache.js` 没有被任何页面引用，其中 `share.js` 引用了不存在的 `@/utils/common`，`favorites.js` 是早期的本地存储收藏方案（现已被后端收藏接口取代）；`components/ErrorPage` 也暂未接入。建议清理或删除。
-- ~~**停车并发**~~：已修复。后端在分布式锁之外补了数据库条件更新兜底（预约 `WHERE status = 0`、结算 `WHERE status IN (1,2)`），并配套并发测试，详见后端 README 第 5.5 节。
